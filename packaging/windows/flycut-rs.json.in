@@ -1,0 +1,13 @@
+{
+  "version": "@VERSION@",
+  "description": "Clipboard history for Windows",
+  "homepage": "https://github.com/davidawad/flycut-rs",
+  "license": "GPL-3.0-or-later",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/davidawad/flycut-rs/releases/download/v@VERSION@/flycut-rs-@VERSION@-x86_64-pc-windows-gnu.zip",
+      "hash": "@SHA256_X86_64@"
+    }
+  },
+  "bin": "flycut-rs-@VERSION@-x86_64-pc-windows-gnu/flycut-rs.exe"
+}

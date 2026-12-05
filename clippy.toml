@@ -1,0 +1,22 @@
+# swe-project-plugin-pack-rust clippy.toml: house thresholds merged with
+# BeautifulRust v1.5.0 lints/clippy.toml (UPSTREAM.md beside this file).
+# Goes at the crate or workspace root, next to Cargo.toml.
+#
+# One source: src/rust/clippy.toml and domain-tooling's clippy.toml must set
+# exactly these keys and values (swe-repo-audit's pack_lints drift test).
+#
+# Refused from upstream: max-fn-params-bools = 0. The Rust standard
+# (config/programming-languages/rust/README.md section 3) sets the threshold
+# at 2, and the lint ratchet blocks fn_params_excessive_bools at it.
+#
+# clippy::cognitive_complexity is not configured on purpose: clippy's own docs
+# steer away from it in favour of the size thresholds below.
+too-many-lines-threshold = 100
+too-many-arguments-threshold = 7
+type-complexity-threshold = 250
+max-struct-bools = 3
+max-fn-params-bools = 2
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true

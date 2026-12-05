@@ -1,0 +1,306 @@
+{
+  "a11y": {
+    "enforce_contrast": true,
+    "min_contrast": 7
+  },
+  "animation": {
+    "fade_in_ms": 90,
+    "fade_out_ms": 90
+  },
+  "api": {
+    "http": {
+      "bearer_token_file": "",
+      "bind": "127.0.0.1",
+      "cors": false,
+      "enabled": false,
+      "port": 8765
+    }
+  },
+  "bezel": {
+    "background": "",
+    "background_opacity": 100,
+    "blur_hint": false,
+    "body_chars": 800,
+    "body_lines": 6,
+    "border_color": "theme",
+    "border_opacity": 100,
+    "border_width": 1,
+    "chip_padding": 8,
+    "chip_radius": 10,
+    "corner_radius": 12,
+    "display_len": 40,
+    "display_num": 10,
+    "elements": {},
+    "font_size": 16,
+    "foreground": "",
+    "keycap_border_width": 1,
+    "keycap_padding": 4,
+    "keycap_radius": 4,
+    "line_height_percent": 138,
+    "max_width_px": 8192,
+    "min_width_px": 320,
+    "opacity": 100,
+    "padding_x": 16,
+    "padding_y": 12,
+    "rail_gap": 3,
+    "rail_height": 20,
+    "rail_tick_width": 3,
+    "screen_inset": 24,
+    "section_gap": 8,
+    "shadow": true,
+    "show_hints": true,
+    "show_kind_chip": true,
+    "show_meta": true,
+    "show_position": true,
+    "show_rail": true,
+    "show_sticky_chip": true,
+    "stealth": false,
+    "sticky": false,
+    "styles": {},
+    "text_opacity": 100,
+    "unheld": "sticky",
+    "vertical_anchor": 42,
+    "width_em": 30,
+    "wraparound": false
+  },
+  "colors": {
+    "accent": "theme",
+    "keycap_bg": "theme",
+    "keycap_fg": "theme",
+    "muted": "theme",
+    "rail_active": "theme",
+    "rail_inactive": "theme",
+    "selection": "theme",
+    "surface": "theme"
+  },
+  "fonts": {
+    "body": {
+      "family": "theme",
+      "size": 0,
+      "weight": "normal"
+    },
+    "chip": {
+      "family": "theme",
+      "size": 0,
+      "weight": "normal"
+    },
+    "counter": {
+      "family": "theme",
+      "size": 0,
+      "weight": "normal"
+    },
+    "hints": {
+      "family": "theme",
+      "size": 0,
+      "weight": "normal"
+    },
+    "keycaps": {
+      "family": "theme",
+      "size": 0,
+      "weight": "normal"
+    },
+    "meta": {
+      "family": "theme",
+      "size": 0,
+      "weight": "normal"
+    }
+  },
+  "history": {
+    "favorites_num": 40,
+    "paste_moves_to_top": true,
+    "remember_num": 50,
+    "remove_duplicates": true
+  },
+  "hooks": {
+    "rules": []
+  },
+  "hotkey": {
+    "linux": "SUPER SHIFT V",
+    "macos": "CMD SHIFT V",
+    "windows": "CTRL SHIFT V"
+  },
+  "hyprland": {
+    "submap": "flycut"
+  },
+  "images": {
+    "enabled": true,
+    "max_bytes": 10485760,
+    "max_entries": 100,
+    "mime_types": "image/png,image/jpeg,image/tiff,image/bmp,image/gif,image/webp,image/heic,image/heif,image/avif,image/jxl,image/x-icon,image/vnd.microsoft.icon,image/svg+xml",
+    "preview_max_height": 320,
+    "preview_max_scale_percent": 100,
+    "preview_max_width": 512,
+    "thumbnail_px": 256
+  },
+  "linux": {
+    "backend": "auto",
+    "x11_watch_primary": false
+  },
+  "log": {
+    "level": "info"
+  },
+  "mcp": {
+    "allow_write": false,
+    "enabled": false,
+    "max_entries": 100,
+    "redact_secrets": true
+  },
+  "paste": {
+    "default_chord": "CTRL V",
+    "set_primary": true,
+    "settle_delay_ms": 50,
+    "super_v_chord": "SUPER V",
+    "super_v_classes": "wezterm,frankenterm,emacs,neomacs",
+    "terminal_chord": "CTRL SHIFT V",
+    "terminal_classes": "alacritty,ghostty,kitty,foot",
+    "terminal_tags": "terminal"
+  },
+  "performance": {
+    "hotkey_to_bezel_p95_ms": 100,
+    "release_to_paste_p95_ms": 150,
+    "test_suite_mean_max_ms": 120000
+  },
+  "plugins": {
+    "color_convert": {
+      "enabled": false,
+      "format": "hex",
+      "kinds": [
+        "text",
+        "image"
+      ]
+    },
+    "image_convert": {
+      "enabled": false,
+      "format": "png",
+      "kinds": [
+        "image"
+      ],
+      "max_dimension": 0
+    },
+    "pdf_unlock": {
+      "enabled": false,
+      "password_command": [],
+      "passwords": []
+    },
+    "redact_secrets": {
+      "enabled": false,
+      "kinds": []
+    },
+    "strip_image_metadata": {
+      "enabled": false,
+      "kinds": []
+    },
+    "url_clean": {
+      "enabled": false,
+      "kinds": []
+    }
+  },
+  "position": {
+    "anchor": "center",
+    "monitor": "focused",
+    "x_offset": 0,
+    "y_offset": 0
+  },
+  "settings": {
+    "background": "theme",
+    "font_family": "theme",
+    "font_size": 14,
+    "foreground": "theme",
+    "recommended_preset": ""
+  },
+  "shadow": {
+    "blur": 12,
+    "color": "theme",
+    "enabled": true,
+    "offset_x": 0,
+    "offset_y": 4,
+    "opacity": 35
+  },
+  "stats": {
+    "enabled": false,
+    "retention_days": 90
+  },
+  "theme": {
+    "font_mono": "",
+    "font_ui": ""
+  },
+  "transforms": {
+    "bezel_key": "",
+    "copy_pipeline": [],
+    "custom": [],
+    "enabled": false,
+    "paste_pipeline": [],
+    "pipeline_on_copy": false,
+    "pipeline_on_paste": false
+  },
+  "tray": {
+    "display_len": 40,
+    "display_num": 10,
+    "icon": "theme"
+  },
+  "ui": {
+    "hints": [
+      {
+        "keys": "older",
+        "label": "older"
+      },
+      {
+        "keys": "newer",
+        "label": "newer"
+      },
+      {
+        "keys": "paste",
+        "label": "paste"
+      },
+      {
+        "keys": "cancel",
+        "label": "cancel"
+      }
+    ],
+    "keys": {
+      "cancel": "ESCAPE",
+      "delete": "DELETE",
+      "favorite": "F",
+      "first": "HOME",
+      "last": "END",
+      "newer": "SHIFT+V,UP,LEFT,K",
+      "older": "V,DOWN,RIGHT,J",
+      "page_newer": "PAGEUP",
+      "page_older": "PAGEDOWN",
+      "paste": "ENTER"
+    },
+    "labels": {
+      "cancel": "cancel",
+      "chars_meta": "{n} {unit}",
+      "close": "close",
+      "empty_entry": "Empty entry",
+      "image_meta": "{width}×{height} {format}, {size_kb} KB",
+      "kind": {
+        "code": "code",
+        "color": "color",
+        "email": "email",
+        "empty": "empty",
+        "image": "image",
+        "number": "number",
+        "path": "path",
+        "text": "text",
+        "url": "link",
+        "whitespace": "whitespace"
+      },
+      "lines_meta": "{n} {unit}",
+      "newer": "newer",
+      "newlines_meta": "{n} {unit}",
+      "older": "older",
+      "paste": "paste",
+      "position": "{n} of {total}",
+      "release_to_paste": "release to paste",
+      "spaces_meta": "{n} {unit}",
+      "sticky": "sticky",
+      "tabs_meta": "{n} {unit}"
+    },
+    "style": {
+      "density": "comfortable",
+      "preset": "none"
+    }
+  }
+}

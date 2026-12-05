@@ -1,0 +1,6 @@
+---
+source: crates/render/tests/theme_snapshots.rs
+expression: png
+extension: png
+snapshot_kind: binary
+---

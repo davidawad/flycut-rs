@@ -1,0 +1,293 @@
+[api.http]
+enabled = false
+bind = "127.0.0.1"
+port = 8765
+bearer_token_file = ""
+cors = false
+
+[mcp]
+enabled = false
+allow_write = false
+max_entries = 100
+redact_secrets = true
+
+[ui.style]
+preset = "none"
+density = "comfortable"
+
+[ui.keys]
+older = "V,DOWN,RIGHT,J"
+newer = "SHIFT+V,UP,LEFT,K"
+page_older = "PAGEDOWN"
+page_newer = "PAGEUP"
+first = "HOME"
+last = "END"
+delete = "DELETE"
+paste = "ENTER"
+cancel = "ESCAPE"
+favorite = "F"
+
+[[ui.hints]]
+keys = "older"
+label = "older"
+
+[[ui.hints]]
+keys = "newer"
+label = "newer"
+
+[[ui.hints]]
+keys = "paste"
+label = "paste"
+
+[[ui.hints]]
+keys = "cancel"
+label = "cancel"
+
+[ui.labels]
+sticky = "sticky"
+position = "{n} of {total}"
+empty_entry = "Empty entry"
+image_meta = "{width}×{height} {format}, {size_kb} KB"
+chars_meta = "{n} {unit}"
+lines_meta = "{n} {unit}"
+spaces_meta = "{n} {unit}"
+tabs_meta = "{n} {unit}"
+newlines_meta = "{n} {unit}"
+older = "older"
+newer = "newer"
+paste = "paste"
+cancel = "cancel"
+close = "close"
+release_to_paste = "release to paste"
+
+[ui.labels.kind]
+text = "text"
+url = "link"
+code = "code"
+image = "image"
+empty = "empty"
+whitespace = "whitespace"
+path = "path"
+email = "email"
+color = "color"
+number = "number"
+
+[colors]
+accent = "theme"
+muted = "theme"
+surface = "theme"
+selection = "theme"
+keycap_bg = "theme"
+keycap_fg = "theme"
+rail_active = "theme"
+rail_inactive = "theme"
+
+[fonts.chip]
+family = "theme"
+size = 0
+weight = "normal"
+
+[fonts.body]
+family = "theme"
+size = 0
+weight = "normal"
+
+[fonts.meta]
+family = "theme"
+size = 0
+weight = "normal"
+
+[fonts.counter]
+family = "theme"
+size = 0
+weight = "normal"
+
+[fonts.hints]
+family = "theme"
+size = 0
+weight = "normal"
+
+[fonts.keycaps]
+family = "theme"
+size = 0
+weight = "normal"
+
+[position]
+anchor = "center"
+x_offset = 0
+y_offset = 0
+monitor = "focused"
+
+[animation]
+fade_in_ms = 90
+fade_out_ms = 90
+
+[shadow]
+enabled = true
+blur = 12
+offset_x = 0
+offset_y = 4
+color = "theme"
+opacity = 35
+
+[tray]
+display_num = 10
+display_len = 40
+icon = "theme"
+
+[settings]
+background = "theme"
+foreground = "theme"
+font_family = "theme"
+font_size = 14
+recommended_preset = ""
+
+[stats]
+enabled = false
+retention_days = 90
+
+[linux]
+backend = "auto"
+x11_watch_primary = false
+
+[hyprland]
+submap = "flycut"
+
+[history]
+remember_num = 50
+favorites_num = 40
+remove_duplicates = true
+paste_moves_to_top = true
+
+[images]
+enabled = true
+max_bytes = 10485760
+max_entries = 100
+thumbnail_px = 256
+preview_max_width = 512
+preview_max_height = 320
+preview_max_scale_percent = 100
+mime_types = "image/png,image/jpeg,image/tiff,image/bmp,image/gif,image/webp,image/heic,image/heif,image/avif,image/jxl,image/x-icon,image/vnd.microsoft.icon,image/svg+xml"
+
+[bezel]
+display_num = 10
+display_len = 40
+sticky = false
+stealth = false
+wraparound = false
+unheld = "sticky"
+vertical_anchor = 42
+width_em = 30
+body_lines = 6
+body_chars = 800
+screen_inset = 24
+padding_x = 16
+padding_y = 12
+section_gap = 8
+line_height_percent = 138
+min_width_px = 320
+max_width_px = 8192
+rail_height = 20
+rail_gap = 3
+rail_tick_width = 3
+chip_padding = 8
+chip_radius = 10
+keycap_padding = 4
+keycap_radius = 4
+keycap_border_width = 1
+border_width = 1
+border_color = "theme"
+border_opacity = 100
+background_opacity = 100
+text_opacity = 100
+blur_hint = false
+shadow = true
+show_meta = true
+show_rail = true
+show_hints = true
+show_kind_chip = true
+show_sticky_chip = true
+show_position = true
+opacity = 100
+corner_radius = 12
+font_size = 16
+foreground = ""
+background = ""
+
+[bezel.elements]
+
+[bezel.styles]
+
+[hotkey]
+linux = "SUPER SHIFT V"
+macos = "CMD SHIFT V"
+windows = "CTRL SHIFT V"
+
+[paste]
+default_chord = "CTRL V"
+super_v_classes = "wezterm,frankenterm,emacs,neomacs"
+terminal_classes = "alacritty,ghostty,kitty,foot"
+super_v_chord = "SUPER V"
+terminal_chord = "CTRL SHIFT V"
+settle_delay_ms = 50
+terminal_tags = "terminal"
+set_primary = true
+
+[theme]
+font_ui = ""
+font_mono = ""
+
+[a11y]
+enforce_contrast = true
+min_contrast = 7
+
+[log]
+level = "info"
+
+[performance]
+test_suite_mean_max_ms = 120000
+hotkey_to_bezel_p95_ms = 100
+release_to_paste_p95_ms = 150
+
+[hooks]
+rules = []
+
+[plugins.pdf_unlock]
+enabled = false
+passwords = []
+password_command = []
+
+[plugins.strip_image_metadata]
+enabled = false
+kinds = []
+
+[plugins.image_convert]
+enabled = false
+kinds = ["image"]
+format = "png"
+max_dimension = 0
+
+[plugins.color_convert]
+enabled = false
+kinds = [
+    "text",
+    "image",
+]
+format = "hex"
+
+[plugins.url_clean]
+enabled = false
+kinds = []
+
+[plugins.redact_secrets]
+enabled = false
+kinds = []
+
+[transforms]
+enabled = false
+pipeline_on_copy = false
+pipeline_on_paste = false
+copy_pipeline = []
+paste_pipeline = []
+bezel_key = ""
+custom = []

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bundle entry point: launching FlyCut-rs.app starts the daemon. exec keeps the
+# Accessibility and Input Monitoring grants on the flycut-rs process itself.
+exec "$(dirname "$0")/flycut-rs" daemon "$@"

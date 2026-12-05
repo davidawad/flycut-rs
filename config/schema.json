@@ -1,0 +1,3443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "a11y": {
+      "properties": {
+        "enforce_contrast": {
+          "default": true,
+          "description": "Nudge theme colours and raise bezel opacity until text meets the contrast targets.",
+          "type": "boolean"
+        },
+        "min_contrast": {
+          "default": 7,
+          "description": "Primary text contrast target N:1 over the worst-case backdrop.",
+          "maximum": 21,
+          "minimum": 3,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "animation": {
+      "properties": {
+        "fade_in_ms": {
+          "default": 90,
+          "description": "Fade in duration in milliseconds.",
+          "maximum": 5000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fade_out_ms": {
+          "default": 90,
+          "description": "Fade out duration in milliseconds.",
+          "maximum": 5000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "api": {
+      "properties": {
+        "http": {
+          "properties": {
+            "bearer_token_file": {
+              "default": "",
+              "description": "Optional bearer token file for HTTP API authentication.",
+              "type": "string"
+            },
+            "bind": {
+              "default": "127.0.0.1",
+              "description": "HTTP API bind address; loopback addresses only are accepted.",
+              "type": "string"
+            },
+            "cors": {
+              "default": false,
+              "description": "Enable cross-origin HTTP API requests; disabled by default.",
+              "type": "boolean"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Enable the optional localhost HTTP and WebSocket API listener.",
+              "type": "boolean"
+            },
+            "port": {
+              "default": 8765,
+              "description": "HTTP API listener port.",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "bezel": {
+      "properties": {
+        "background": {
+          "default": "",
+          "description": "Optional background color override; empty follows the OS theme.",
+          "type": "string"
+        },
+        "background_opacity": {
+          "default": 100,
+          "description": "Bezel background opacity percentage.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "blur_hint": {
+          "default": false,
+          "description": "Request compositor blur behind the bezel where supported.",
+          "type": "boolean"
+        },
+        "body_chars": {
+          "default": 800,
+          "description": "Characters of the entry laid out before truncation.",
+          "maximum": 5000,
+          "minimum": 50,
+          "type": "integer"
+        },
+        "body_lines": {
+          "default": 6,
+          "description": "Visual lines of the entry shown before truncation.",
+          "maximum": 24,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "border_color": {
+          "default": "theme",
+          "description": "Bezel outline color, or theme to inherit.",
+          "type": "string"
+        },
+        "border_opacity": {
+          "default": 100,
+          "description": "Bezel outline opacity percentage.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "border_width": {
+          "default": 1,
+          "description": "Bezel outline width in logical pixels.",
+          "maximum": 4,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "chip_padding": {
+          "default": 8,
+          "description": "Horizontal padding inside type and sticky chips in logical pixels.",
+          "maximum": 64,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "chip_radius": {
+          "default": 10,
+          "description": "Corner radius of type and sticky chips in logical pixels.",
+          "maximum": 64,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "corner_radius": {
+          "default": 12,
+          "description": "Bezel corner radius in logical pixels.",
+          "maximum": 64,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "display_len": {
+          "default": 40,
+          "description": "Maximum characters shown in a bezel row.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "display_num": {
+          "default": 10,
+          "description": "Number of history entries listed by the tray.",
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "elements": {
+          "properties": {
+            "body": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Clipboard body background color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Body border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Clipboard body font family.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Clipboard body font size in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Body font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Clipboard body text color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Clipboard body opacity percentage.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Body padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Body radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the clipboard entry body.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "border": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Border background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Border border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Border font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Border font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Border font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Panel border color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Panel border opacity percentage.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Border padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Border radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "size": {
+                  "default": null,
+                  "description": "Panel border thickness in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the panel border.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "header": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Header background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Header border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Header font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Header font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Header font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Header foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Header opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Header padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Header radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the header row.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "hints": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Hints background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Hints border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Hints font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Hints font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Hints font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Keyboard hint text color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Hints opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Hints padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Hints radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show keyboard hints.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "image_frame": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Image Frame background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Image Frame border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Image Frame font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Image Frame font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Image Frame font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Image preview frame color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Image Frame opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Image Frame padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Image Frame radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the image preview frame.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "keycaps": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Hint keycap fill color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Keycaps border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Keycaps font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Keycaps font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Keycaps font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Hint keycap text color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Keycaps opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Keycaps padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Keycaps radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show hint keycaps.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "kind_chip": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Entry type chip background color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Kind Chip border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Kind Chip font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Kind Chip font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Kind Chip font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Entry type chip text color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Kind Chip opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Kind Chip padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Kind Chip radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the entry type chip.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "meta": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Meta background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Meta border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Meta font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Meta font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Meta font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Metadata text color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Meta opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Meta padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Meta radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the metadata line.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "panel": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Panel background color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Panel border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Panel font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Panel font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Panel font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Panel foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Panel background opacity percentage.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Panel padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Panel corner radius in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the panel surface.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "position": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Position background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Position border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Position font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Position font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Position font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Selected position text color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Position opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Position padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Position radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the selected position text.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "rail": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Rail background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Rail border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Rail font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Rail font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Rail font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Inactive history rail color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Rail opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Rail padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Rail radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "selected": {
+                  "default": null,
+                  "description": "Selected history tick color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the history rail.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "shadow": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Shadow background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Shadow border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Shadow font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Shadow font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Shadow font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Panel shadow color.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Panel shadow opacity percentage.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Shadow padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Shadow radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the panel shadow.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "sticky_chip": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Sticky Chip background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Sticky Chip border override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Sticky Chip font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Sticky Chip font size override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Sticky Chip font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Sticky Chip foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Sticky Chip opacity override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Sticky Chip padding override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Sticky Chip radius override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Show the sticky mode chip.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "font_size": {
+          "default": 16,
+          "description": "Bezel font size in logical pixels.",
+          "maximum": 64,
+          "minimum": 8,
+          "type": "integer"
+        },
+        "foreground": {
+          "default": "",
+          "description": "Optional foreground color override; empty follows the OS theme.",
+          "type": "string"
+        },
+        "keycap_border_width": {
+          "default": 1,
+          "description": "Hint keycap outline width in logical pixels.",
+          "maximum": 8,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keycap_padding": {
+          "default": 4,
+          "description": "Horizontal padding inside hint keycaps in logical pixels.",
+          "maximum": 64,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "keycap_radius": {
+          "default": 4,
+          "description": "Corner radius of hint keycaps in logical pixels.",
+          "maximum": 64,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line_height_percent": {
+          "default": 138,
+          "description": "Body line height as a percentage of the base font size.",
+          "maximum": 250,
+          "minimum": 100,
+          "type": "integer"
+        },
+        "max_width_px": {
+          "default": 8192,
+          "description": "Maximum bezel width in logical pixels.",
+          "maximum": 8192,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "min_width_px": {
+          "default": 320,
+          "description": "Minimum bezel width in logical pixels.",
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "opacity": {
+          "default": 100,
+          "description": "Bezel background opacity percentage.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "padding_x": {
+          "default": 16,
+          "description": "Horizontal bezel content padding in logical pixels.",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "padding_y": {
+          "default": 12,
+          "description": "Vertical bezel content padding in logical pixels.",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rail_gap": {
+          "default": 3,
+          "description": "Gap between history rail ticks in logical pixels.",
+          "maximum": 64,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rail_height": {
+          "default": 20,
+          "description": "History rail band height in logical pixels.",
+          "maximum": 128,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "rail_tick_width": {
+          "default": 3,
+          "description": "Width of each history rail tick in logical pixels.",
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "screen_inset": {
+          "default": 24,
+          "description": "Minimum bezel inset from each output edge in logical pixels.",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "section_gap": {
+          "default": 8,
+          "description": "Gap between bezel content sections in logical pixels.",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "shadow": {
+          "default": true,
+          "description": "Draw the layered shadow under the bezel.",
+          "type": "boolean"
+        },
+        "show_hints": {
+          "default": true,
+          "description": "Show the key hint row.",
+          "type": "boolean"
+        },
+        "show_kind_chip": {
+          "default": true,
+          "description": "Show the selected entry kind chip.",
+          "type": "boolean"
+        },
+        "show_meta": {
+          "default": true,
+          "description": "Show the size line under the entry.",
+          "type": "boolean"
+        },
+        "show_position": {
+          "default": true,
+          "description": "Show the selected position in history.",
+          "type": "boolean"
+        },
+        "show_rail": {
+          "default": true,
+          "description": "Show the history rail, one tick per entry.",
+          "type": "boolean"
+        },
+        "show_sticky_chip": {
+          "default": true,
+          "description": "Show the sticky mode chip.",
+          "type": "boolean"
+        },
+        "stealth": {
+          "default": false,
+          "description": "Browse and paste history without ever displaying the bezel.",
+          "type": "boolean"
+        },
+        "sticky": {
+          "default": false,
+          "description": "Keep the bezel open until Return or Escape.",
+          "type": "boolean"
+        },
+        "styles": {
+          "properties": {
+            "code": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Code-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Code kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Code-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Code-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Code kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Code-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Code kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Code kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Code kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Code kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "color": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Color-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Color kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Color-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Color-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Color kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Color-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Color kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Color kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Color kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Color kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "email": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Email-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Email kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Email-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Email-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Email kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Email-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Email kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Email kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Email kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Email kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "empty": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Empty-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Empty kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Empty-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Empty-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Empty kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Empty-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Empty kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Empty kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Empty kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Empty kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "image": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Image-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Image kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Image-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Image-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Image kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Image-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Image kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Image kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Image kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Image kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "number": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Number-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Number kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Number-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Number-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Number kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Number-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Number kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Number kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Number kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Number kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "path": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Path-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Path kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Path-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Path-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Path kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Path-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Path kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Path kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Path kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Path kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "text": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "Text-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Text kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "Text-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "Text-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Text kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "Text-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Text kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Text kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Text kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Text kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "url": {
+              "properties": {
+                "background": {
+                  "default": null,
+                  "description": "URL-kind background override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "border": {
+                  "default": null,
+                  "description": "Url kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_family": {
+                  "default": null,
+                  "description": "URL-kind font family override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "font_size": {
+                  "default": null,
+                  "description": "URL-kind font size override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Url kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "foreground": {
+                  "default": null,
+                  "description": "URL-kind foreground override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Url kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Url kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Url kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Url kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "whitespace": {
+              "properties": {
+                "border": {
+                  "default": null,
+                  "description": "Whitespace kind border width override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "font_weight": {
+                  "default": null,
+                  "description": "Whitespace kind font weight override.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "opacity": {
+                  "default": null,
+                  "description": "Whitespace kind opacity percentage override.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "padding": {
+                  "default": null,
+                  "description": "Whitespace kind padding override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "radius": {
+                  "default": null,
+                  "description": "Whitespace kind corner radius override in logical pixels.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "visible": {
+                  "default": null,
+                  "description": "Whitespace kind visibility override.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "text_opacity": {
+          "default": 100,
+          "description": "Bezel text and icon opacity percentage.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unheld": {
+          "default": "sticky",
+          "description": "When the bezel opens with no modifier held: sticky (stay until Return, Escape or a click) or paste (paste at once).",
+          "type": "string"
+        },
+        "vertical_anchor": {
+          "default": 42,
+          "description": "Vertical centre of the bezel as a percentage of the output height.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width_em": {
+          "default": 30,
+          "description": "Bezel width in multiples of the font size, capped at 90% of the output.",
+          "maximum": 60,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "wraparound": {
+          "default": false,
+          "description": "Wrap cycling at the oldest and newest entries.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "colors": {
+      "properties": {
+        "accent": {
+          "default": "theme",
+          "description": "Accent color override, or theme to inherit.",
+          "type": "string"
+        },
+        "keycap_bg": {
+          "default": "theme",
+          "description": "Keycap fill override, or theme to inherit.",
+          "type": "string"
+        },
+        "keycap_fg": {
+          "default": "theme",
+          "description": "Keycap text override, or theme to inherit.",
+          "type": "string"
+        },
+        "muted": {
+          "default": "theme",
+          "description": "Muted text color override, or theme to inherit.",
+          "type": "string"
+        },
+        "rail_active": {
+          "default": "theme",
+          "description": "Active rail tick color override, or theme to inherit.",
+          "type": "string"
+        },
+        "rail_inactive": {
+          "default": "theme",
+          "description": "Inactive rail tick color override, or theme to inherit.",
+          "type": "string"
+        },
+        "selection": {
+          "default": "theme",
+          "description": "Selection color override, or theme to inherit.",
+          "type": "string"
+        },
+        "surface": {
+          "default": "theme",
+          "description": "Surface color override, or theme to inherit.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "fonts": {
+      "properties": {
+        "body": {
+          "properties": {
+            "family": {
+              "default": "theme",
+              "description": "Body font family, or theme to inherit.",
+              "type": "string"
+            },
+            "size": {
+              "default": 0,
+              "description": "Body font size in logical pixels.",
+              "maximum": 128,
+              "minimum": 6,
+              "type": "integer"
+            },
+            "weight": {
+              "default": "normal",
+              "description": "Body font weight.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "chip": {
+          "properties": {
+            "family": {
+              "default": "theme",
+              "description": "Chip font family, or theme to inherit.",
+              "type": "string"
+            },
+            "size": {
+              "default": 0,
+              "description": "Chip font size in logical pixels.",
+              "maximum": 128,
+              "minimum": 6,
+              "type": "integer"
+            },
+            "weight": {
+              "default": "normal",
+              "description": "Chip font weight.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "counter": {
+          "properties": {
+            "family": {
+              "default": "theme",
+              "description": "Counter font family, or theme to inherit.",
+              "type": "string"
+            },
+            "size": {
+              "default": 0,
+              "description": "Counter font size in logical pixels.",
+              "maximum": 128,
+              "minimum": 6,
+              "type": "integer"
+            },
+            "weight": {
+              "default": "normal",
+              "description": "Counter font weight.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "hints": {
+          "properties": {
+            "family": {
+              "default": "theme",
+              "description": "Hint font family, or theme to inherit.",
+              "type": "string"
+            },
+            "size": {
+              "default": 0,
+              "description": "Hint font size in logical pixels.",
+              "maximum": 128,
+              "minimum": 6,
+              "type": "integer"
+            },
+            "weight": {
+              "default": "normal",
+              "description": "Hint font weight.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "keycaps": {
+          "properties": {
+            "family": {
+              "default": "theme",
+              "description": "Keycap font family, or theme to inherit.",
+              "type": "string"
+            },
+            "size": {
+              "default": 0,
+              "description": "Keycap font size in logical pixels.",
+              "maximum": 128,
+              "minimum": 6,
+              "type": "integer"
+            },
+            "weight": {
+              "default": "normal",
+              "description": "Keycap font weight.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "meta": {
+          "properties": {
+            "family": {
+              "default": "theme",
+              "description": "Meta font family, or theme to inherit.",
+              "type": "string"
+            },
+            "size": {
+              "default": 0,
+              "description": "Meta font size in logical pixels.",
+              "maximum": 128,
+              "minimum": 6,
+              "type": "integer"
+            },
+            "weight": {
+              "default": "normal",
+              "description": "Meta font weight.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "history": {
+      "properties": {
+        "favorites_num": {
+          "default": 40,
+          "description": "Maximum favorite entries retained.",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "paste_moves_to_top": {
+          "default": true,
+          "description": "Move a pasted entry to the newest position.",
+          "type": "boolean"
+        },
+        "remember_num": {
+          "default": 50,
+          "description": "Maximum clipboard entries retained.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "remove_duplicates": {
+          "default": true,
+          "description": "Remove a previous identical entry before recording it.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "hooks": {
+      "properties": {
+        "rules": {
+          "default": [],
+          "description": "Ordered hook rule list; executable hooks are disabled by default.",
+          "items": {
+            "properties": {
+              "args": {
+                "default": [],
+                "description": "Hook executable arguments.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "enabled": {
+                "default": false,
+                "description": "Allow this executable hook to run.",
+                "type": "boolean"
+              },
+              "event": {
+                "default": "pre_copy",
+                "description": "Hook lifecycle event.",
+                "enum": [
+                  "pre_copy",
+                  "post_copy",
+                  "pre_paste",
+                  "post_paste",
+                  "content_match"
+                ],
+                "type": "string"
+              },
+              "executable": {
+                "default": "",
+                "description": "Hook executable path or command name.",
+                "type": "string"
+              },
+              "failure_policy": {
+                "default": "fail_open",
+                "description": "Behavior when a hook fails.",
+                "enum": [
+                  "fail_open",
+                  "fail_closed"
+                ],
+                "type": "string"
+              },
+              "max_length": {
+                "default": null,
+                "description": "Optional maximum text length.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mime": {
+                "default": null,
+                "description": "Optional exact MIME filter.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "min_length": {
+                "default": null,
+                "description": "Optional minimum text length.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "name": {
+                "default": "",
+                "description": "Hook rule label.",
+                "type": "string"
+              },
+              "order": {
+                "default": 0,
+                "description": "Ordering among hook rules for an event.",
+                "type": "integer"
+              },
+              "regex": {
+                "default": null,
+                "description": "Optional text regular expression.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "secret_hint": {
+                "default": null,
+                "description": "Optional secret hint filter.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "source_app": {
+                "default": null,
+                "description": "Optional source application substring.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timeout_ms": {
+                "default": 1000,
+                "description": "Maximum hook process runtime in milliseconds.",
+                "maximum": 600000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "window_class": {
+                "default": null,
+                "description": "Optional source window class substring.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "hotkey": {
+      "properties": {
+        "linux": {
+          "default": "SUPER SHIFT V",
+          "description": "Linux global hotkey shown in the Hyprland snippet.",
+          "type": "string"
+        },
+        "macos": {
+          "default": "CMD SHIFT V",
+          "description": "macOS global hotkey.",
+          "type": "string"
+        },
+        "windows": {
+          "default": "CTRL SHIFT V",
+          "description": "Windows global hotkey.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "hyprland": {
+      "properties": {
+        "submap": {
+          "default": "flycut",
+          "description": "Hyprland submap to use while the bezel is open; empty disables submap switching.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "images": {
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Capture and display clipboard images.",
+          "type": "boolean"
+        },
+        "max_bytes": {
+          "default": 10485760,
+          "description": "Maximum encoded clipboard image size in bytes.",
+          "maximum": 104857600,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_entries": {
+          "default": 100,
+          "description": "Maximum image entries retained in history.",
+          "maximum": 500,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mime_types": {
+          "default": "image/png,image/jpeg,image/tiff,image/bmp,image/gif,image/webp,image/heic,image/heif,image/avif,image/jxl,image/x-icon,image/vnd.microsoft.icon,image/svg+xml",
+          "description": "Comma-separated image MIME types accepted for capture.",
+          "type": "string"
+        },
+        "preview_max_height": {
+          "default": 320,
+          "description": "Maximum rendered image preview height in logical pixels.",
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "preview_max_scale_percent": {
+          "default": 100,
+          "description": "Maximum image preview scale as a percentage; 100 prevents upscaling.",
+          "maximum": 400,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "preview_max_width": {
+          "default": 512,
+          "description": "Maximum rendered image preview width in logical pixels.",
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "thumbnail_px": {
+          "default": 256,
+          "description": "Maximum thumbnail width or height in pixels.",
+          "maximum": 1024,
+          "minimum": 16,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "linux": {
+      "properties": {
+        "backend": {
+          "default": "auto",
+          "description": "Linux desktop backend: auto, wayland, gnome, or x11.",
+          "type": "string"
+        },
+        "x11_watch_primary": {
+          "default": false,
+          "description": "Capture X11 PRIMARY selection changes in addition to CLIPBOARD.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "log": {
+      "properties": {
+        "level": {
+          "default": "info",
+          "description": "Daemon log filter (error, warn, info, debug, trace or a tracing directive); RUST_LOG wins when set.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "mcp": {
+      "properties": {
+        "allow_write": {
+          "default": false,
+          "description": "Allow MCP tools to mutate clipboard history or paste.",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Enable MCP server transports.",
+          "type": "boolean"
+        },
+        "max_entries": {
+          "default": 100,
+          "description": "Maximum entries returned by MCP history tools and resources.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "redact_secrets": {
+          "default": true,
+          "description": "Redact likely secrets from MCP responses.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "paste": {
+      "properties": {
+        "default_chord": {
+          "default": "CTRL V",
+          "description": "Default paste chord for applications without an override.",
+          "type": "string"
+        },
+        "set_primary": {
+          "default": true,
+          "description": "Also set the primary selection before pasting, for apps whose Shift+Insert pastes PRIMARY.",
+          "type": "boolean"
+        },
+        "settle_delay_ms": {
+          "default": 50,
+          "description": "Delay after the bezel closes before synthesizing the paste chord.",
+          "maximum": 2000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "super_v_chord": {
+          "default": "SUPER V",
+          "description": "Paste chord used by super_v_classes.",
+          "type": "string"
+        },
+        "super_v_classes": {
+          "default": "wezterm,frankenterm,emacs,neomacs",
+          "description": "Window classes that use SUPER+V for paste.",
+          "type": "string"
+        },
+        "terminal_chord": {
+          "default": "CTRL SHIFT V",
+          "description": "Paste chord used by terminal_classes.",
+          "type": "string"
+        },
+        "terminal_classes": {
+          "default": "alacritty,ghostty,kitty,foot",
+          "description": "Window classes that use SHIFT+Insert for paste.",
+          "type": "string"
+        },
+        "terminal_tags": {
+          "default": "terminal",
+          "description": "Hyprland window tags (Omarchy tags terminals 'terminal') that use terminal_chord.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "performance": {
+      "properties": {
+        "hotkey_to_bezel_p95_ms": {
+          "default": 100,
+          "description": "P95 target from hotkey activation to the first visible bezel frame.",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "release_to_paste_p95_ms": {
+          "default": 150,
+          "description": "P95 target from hotkey release to the synthesized paste chord.",
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "test_suite_mean_max_ms": {
+          "default": 120000,
+          "description": "Maximum mean runtime of the warmed full test suite measured by Hyperfine.",
+          "maximum": 600000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "plugins": {
+      "properties": {
+        "color_convert": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Convert recognized color text and extract a palette from copied images.",
+              "type": "boolean"
+            },
+            "format": {
+              "default": "hex",
+              "description": "Output color notation, or palette for image entries.",
+              "enum": [
+                "hex",
+                "rgb",
+                "hsl",
+                "oklch",
+                "palette"
+              ],
+              "type": "string"
+            },
+            "kinds": {
+              "default": [
+                "text",
+                "image"
+              ],
+              "description": "Clipboard kinds accepted by color conversion.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "image_convert": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Convert copied images to the configured format and maximum dimension.",
+              "type": "boolean"
+            },
+            "format": {
+              "default": "png",
+              "description": "Output image format: png, jpeg, webp, bmp, or tiff.",
+              "type": "string"
+            },
+            "kinds": {
+              "default": [
+                "image"
+              ],
+              "description": "Clipboard kinds accepted by image conversion.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "max_dimension": {
+              "default": 0,
+              "description": "Maximum image width or height; zero preserves the source dimensions.",
+              "maximum": 8192,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "pdf_unlock": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Remove PDF open passwords and owner permission restrictions before copy.",
+              "type": "boolean"
+            },
+            "password_command": {
+              "default": [],
+              "description": "Executable and arguments that print PDF password candidates, one per line.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "passwords": {
+              "default": [],
+              "description": "Password candidates tried for encrypted PDFs, in order.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "redact_secrets": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Redact recognized API keys and tokens from copied text.",
+              "type": "boolean"
+            },
+            "kinds": {
+              "default": [],
+              "description": "Clipboard kinds accepted by secret redaction.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "strip_image_metadata": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Strip EXIF, GPS, and XMP metadata from copied images.",
+              "type": "boolean"
+            },
+            "kinds": {
+              "default": [],
+              "description": "Clipboard kinds accepted by image metadata stripping.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "url_clean": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Remove common tracking parameters from copied URLs.",
+              "type": "boolean"
+            },
+            "kinds": {
+              "default": [],
+              "description": "Clipboard kinds accepted by URL cleanup.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "position": {
+      "properties": {
+        "anchor": {
+          "default": "center",
+          "description": "Surface anchor: center, top, bottom, or cursor.",
+          "enum": [
+            "center",
+            "top",
+            "bottom",
+            "cursor"
+          ],
+          "type": "string"
+        },
+        "monitor": {
+          "default": "focused",
+          "description": "Target monitor: focused, primary, or a display name.",
+          "type": "string"
+        },
+        "x_offset": {
+          "default": 0,
+          "description": "Horizontal position offset in logical pixels.",
+          "maximum": 8192,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "y_offset": {
+          "default": 0,
+          "description": "Vertical position offset in logical pixels.",
+          "maximum": 8192,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "settings": {
+      "properties": {
+        "background": {
+          "default": "theme",
+          "description": "Settings surface color, or theme to inherit.",
+          "type": "string"
+        },
+        "font_family": {
+          "default": "theme",
+          "description": "Settings font family, or theme to inherit.",
+          "type": "string"
+        },
+        "font_size": {
+          "default": 14,
+          "description": "Settings font size in logical pixels.",
+          "maximum": 128,
+          "minimum": 6,
+          "type": "integer"
+        },
+        "foreground": {
+          "default": "theme",
+          "description": "Settings text color, or theme to inherit.",
+          "type": "string"
+        },
+        "recommended_preset": {
+          "default": "",
+          "description": "Non-binding preset recommendation for settings; empty means none.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "shadow": {
+      "properties": {
+        "blur": {
+          "default": 12,
+          "description": "Shadow blur radius in logical pixels.",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "color": {
+          "default": "theme",
+          "description": "Shadow color, or theme to inherit.",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "description": "Draw a shadow under UI surfaces.",
+          "type": "boolean"
+        },
+        "offset_x": {
+          "default": 0,
+          "description": "Shadow horizontal offset in logical pixels.",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "offset_y": {
+          "default": 4,
+          "description": "Shadow vertical offset in logical pixels.",
+          "maximum": 128,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "opacity": {
+          "default": 35,
+          "description": "Shadow opacity percentage.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "stats": {
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Collect local aggregate usage statistics; disabled by default.",
+          "type": "boolean"
+        },
+        "retention_days": {
+          "default": 90,
+          "description": "Number of days of aggregate usage statistics to retain.",
+          "maximum": 3650,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "theme": {
+      "properties": {
+        "font_mono": {
+          "default": "",
+          "description": "Code font family; empty follows the OS monospace font.",
+          "type": "string"
+        },
+        "font_ui": {
+          "default": "",
+          "description": "Interface font family; empty follows the OS (the terminal monospace font on Omarchy).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "transforms": {
+      "properties": {
+        "bezel_key": {
+          "default": "",
+          "description": "Key that cycles clipboard transforms in the bezel.",
+          "type": "string"
+        },
+        "copy_pipeline": {
+          "default": [],
+          "description": "Ordered transform names applied on capture.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "custom": {
+          "default": [],
+          "description": "Custom script transforms; executable scripts are disabled by default.",
+          "items": {
+            "properties": {
+              "args": {
+                "default": [],
+                "description": "Custom transform arguments.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "enabled": {
+                "default": false,
+                "description": "Allow this custom transform to execute.",
+                "type": "boolean"
+              },
+              "executable": {
+                "default": "",
+                "description": "Custom transform executable.",
+                "type": "string"
+              },
+              "failure_policy": {
+                "default": "fail_open",
+                "description": "Behavior when the transform fails.",
+                "enum": [
+                  "fail_open",
+                  "fail_closed"
+                ],
+                "type": "string"
+              },
+              "kinds": {
+                "default": [],
+                "description": "Entry kinds accepted by this transform; empty matches all.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "mime": {
+                "default": null,
+                "description": "Optional MIME glob accepted by this transform.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "default": "",
+                "description": "Custom transform label used in pipelines.",
+                "type": "string"
+              },
+              "regex": {
+                "default": null,
+                "description": "Optional content regular expression filter.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source_app": {
+                "default": null,
+                "description": "Optional source application substring filter.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timeout_ms": {
+                "default": 5000,
+                "description": "Maximum custom transform runtime.",
+                "maximum": 600000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "window_class": {
+                "default": null,
+                "description": "Optional target window class substring filter.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Enable clipboard transforms.",
+          "type": "boolean"
+        },
+        "paste_pipeline": {
+          "default": [],
+          "description": "Ordered transform names applied on paste.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pipeline_on_copy": {
+          "default": false,
+          "description": "Apply configured transform pipeline to captured entries.",
+          "type": "boolean"
+        },
+        "pipeline_on_paste": {
+          "default": false,
+          "description": "Apply configured transform pipeline before pasting entries.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "tray": {
+      "properties": {
+        "display_len": {
+          "default": 40,
+          "description": "Maximum characters shown in a tray row.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "display_num": {
+          "default": 10,
+          "description": "Number of history entries listed by the tray.",
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "icon": {
+          "default": "theme",
+          "description": "Tray icon choice or theme to inherit.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ui": {
+      "properties": {
+        "hints": {
+          "default": [
+            {
+              "keys": "older",
+              "label": "older"
+            },
+            {
+              "keys": "newer",
+              "label": "newer"
+            },
+            {
+              "keys": "paste",
+              "label": "paste"
+            },
+            {
+              "keys": "cancel",
+              "label": "cancel"
+            }
+          ],
+          "description": "Ordered bezel footer hints, referencing key actions or literal keycaps.",
+          "type": "array"
+        },
+        "keys": {
+          "properties": {
+            "cancel": {
+              "default": "ESCAPE",
+              "description": "Bezel binding that cancels the selection.",
+              "type": "string"
+            },
+            "delete": {
+              "default": "DELETE",
+              "description": "Bezel binding that deletes the selected entry.",
+              "type": "string"
+            },
+            "favorite": {
+              "default": "F",
+              "description": "Bezel binding that toggles favorite state.",
+              "type": "string"
+            },
+            "first": {
+              "default": "HOME",
+              "description": "Bezel binding that selects the first entry.",
+              "type": "string"
+            },
+            "last": {
+              "default": "END",
+              "description": "Bezel binding that selects the last entry.",
+              "type": "string"
+            },
+            "newer": {
+              "default": "SHIFT+V,UP,LEFT,K",
+              "description": "Bezel binding that selects a newer entry.",
+              "type": "string"
+            },
+            "older": {
+              "default": "V,DOWN,RIGHT,J",
+              "description": "Bezel binding that selects an older entry.",
+              "type": "string"
+            },
+            "page_newer": {
+              "default": "PAGEUP",
+              "description": "Bezel binding that jumps ten entries newer.",
+              "type": "string"
+            },
+            "page_older": {
+              "default": "PAGEDOWN",
+              "description": "Bezel binding that jumps ten entries older.",
+              "type": "string"
+            },
+            "paste": {
+              "default": "ENTER",
+              "description": "Bezel binding that pastes the selected entry.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "labels": {
+          "default": {
+            "cancel": "cancel",
+            "chars_meta": "{n} {unit}",
+            "close": "close",
+            "empty_entry": "Empty entry",
+            "image_meta": "{width}×{height} {format}, {size_kb} KB",
+            "kind": {
+              "code": "code",
+              "color": "color",
+              "email": "email",
+              "empty": "empty",
+              "image": "image",
+              "number": "number",
+              "path": "path",
+              "text": "text",
+              "url": "link",
+              "whitespace": "whitespace"
+            },
+            "lines_meta": "{n} {unit}",
+            "newer": "newer",
+            "newlines_meta": "{n} {unit}",
+            "older": "older",
+            "paste": "paste",
+            "position": "{n} of {total}",
+            "release_to_paste": "release to paste",
+            "spaces_meta": "{n} {unit}",
+            "sticky": "sticky",
+            "tabs_meta": "{n} {unit}"
+          },
+          "description": "User-facing text and format strings displayed in the bezel.",
+          "type": "array"
+        },
+        "style": {
+          "properties": {
+            "density": {
+              "default": "comfortable",
+              "description": "Base spacing density for UI elements.",
+              "enum": [
+                "compact",
+                "comfortable",
+                "spacious"
+              ],
+              "type": "string"
+            },
+            "preset": {
+              "default": "none",
+              "description": "Visual preset: none, compact, comfortable, flycut-classic, or omarchy.",
+              "enum": [
+                "none",
+                "compact",
+                "comfortable",
+                "flycut-classic",
+                "omarchy"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "title": "flycut-rs configuration",
+  "type": "object"
+}

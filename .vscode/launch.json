@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "flycut-rs daemon (LLDB DAP)",
+      "type": "lldb-dap",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/flycut-rs",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "cargo build --workspace --bin flycut-rs"
+    }
+  ]
+}

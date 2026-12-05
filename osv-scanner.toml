@@ -1,0 +1,22 @@
+# These RustSec entries describe unmaintained crates, not known exploitable
+# vulnerabilities. There are no fixed versions to upgrade to; cargo-audit
+# reports the same entries as non-failing warnings. Re-check after this date.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0192"
+effectiveUntil = 2027-03-01
+reason = "Unmaintained ttf-parser; no fixed version is published. Re-evaluate dependency replacement by 2027-03-01."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+effectiveUntil = 2027-03-01
+reason = "Unmaintained zbus_names; no fixed version is published. Re-evaluate dependency replacement by 2027-03-01."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+effectiveUntil = 2027-03-01
+reason = "Unmaintained zvariant; no fixed version is published. Re-evaluate dependency replacement by 2027-03-01."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+effectiveUntil = 2027-03-01
+reason = "Unmaintained zvariant_derive; no fixed version is published. Re-evaluate dependency replacement by 2027-03-01."

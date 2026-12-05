@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "project": "flycut-rs",
+  "publication": {
+    "enabled": false,
+    "approvalOwner": "David"
+  },
+  "stager": "ci/stage-registry.sh",
+  "stagedDirectory": "target/dist/v{version}/registry",
+  "targets": [
+    {
+      "id": "homebrew-cask",
+      "platform": "macos",
+      "architectures": ["aarch64", "x86_64"],
+      "stagedTemplate": "packaging/homebrew/flycut-rs.rb.in",
+      "artifactPattern": "FlyCut-rs-{version}-{architecture}-apple-darwin.zip",
+      "registry": "Homebrew tap"
+    },
+    {
+      "id": "omarchy-arch",
+      "platform": "linux",
+      "architectures": ["aarch64", "x86_64"],
+      "packageScript": "ci/package-linux.sh",
+      "generatedArtifact": "target/dist/v{version}/PKGBUILD",
+      "sourcePackage": "packaging/arch/PKGBUILD",
+      "registry": "Omarchy Arch repository"
+    },
+    {
+      "id": "windows-scoop",
+      "platform": "windows",
+      "architectures": ["x86_64"],
+      "stagedTemplate": "packaging/windows/flycut-rs.json.in",
+      "artifactPattern": "flycut-rs-{version}-x86_64-pc-windows-gnu.zip",
+      "registry": "Scoop bucket"
+    }
+  ]
+}

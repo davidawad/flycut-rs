@@ -1,0 +1,29 @@
+# Homebrew cask for macOS. ci/stage-registry.sh fills the @...@ fields from a
+# release's artifacts; the result lives in the tap as Casks/flycut-rs.rb.
+cask "flycut-rs" do
+  arch arm: "aarch64", intel: "x86_64"
+
+  version "@VERSION@"
+  sha256 arm:   "@SHA256_AARCH64@",
+         intel: "@SHA256_X86_64@"
+
+  url "https://github.com/davidawad/flycut-rs/releases/download/v#{version}/FlyCut-rs-#{version}-#{arch}-apple-darwin.zip"
+  name "Flycut-rs"
+  desc "Clipboard history bezel: hold a hotkey to cycle, release to paste"
+  homepage "https://github.com/davidawad/flycut-rs"
+
+  depends_on macos: ">= :ventura"
+
+  app "FlyCut-rs.app"
+  binary "#{appdir}/FlyCut-rs.app/Contents/MacOS/flycut-rs"
+
+  # Releases are ad-hoc signed, not notarized: without this macOS quarantines a
+  # downloaded copy. Remove once releases are notarized with a Developer ID.
+  postflight do
+    system_command "/usr/bin/xattr",
+                   args:         ["-dr", "com.apple.quarantine", "#{appdir}/FlyCut-rs.app"],
+                   must_succeed: false
+  end
+
+  zap trash: "~/Library/Application Support/flycut-rs"
+end

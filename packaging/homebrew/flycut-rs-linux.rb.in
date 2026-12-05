@@ -1,0 +1,35 @@
+# Homebrew (Linuxbrew) formula for the Linux daemon. ci/stage-registry.sh fills
+# the @...@ fields from a release's tarballs; the result lives in the tap as
+# Formula/flycut-rs-linux.rb. macOS installs the flycut-rs cask instead.
+class FlycutRsLinux < Formula
+  desc "Clipboard history bezel: hold a hotkey to cycle, release to paste"
+  homepage "https://github.com/davidawad/flycut-rs"
+  version "@VERSION@"
+  license "GPL-3.0-or-later"
+
+  on_linux do
+    on_intel do
+      url "https://github.com/davidawad/flycut-rs/releases/download/v#{version}/flycut-rs-#{version}-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "@SHA256_LINUX_X86_64@"
+    end
+    on_arm do
+      url "https://github.com/davidawad/flycut-rs/releases/download/v#{version}/flycut-rs-#{version}-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "@SHA256_LINUX_AARCH64@"
+    end
+  end
+
+  depends_on :linux
+
+  def install
+    bin.install "flycut-rs"
+  end
+
+  service do
+    run [opt_bin/"flycut-rs", "daemon"]
+    keep_alive true
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/flycut-rs --version")
+  end
+end

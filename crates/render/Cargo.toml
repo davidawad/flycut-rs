@@ -1,0 +1,18 @@
+[package]
+name = "flycut-render"
+version = "0.3.2"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["David Awad"]
+
+[dependencies]
+flycut-core = { path = "../core" }
+flycut-ui = { path = "../ui" }
+cosmic-text = "0.19"
+fontdb = "0.23"
+tiny-skia = "0.11"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+insta = "1"
+tiny-skia = "0.11"

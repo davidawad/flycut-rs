@@ -1,0 +1,30 @@
+# Maintainer: David Awad
+pkgname=flycut-rs
+pkgver=0.3.2
+pkgrel=1
+pkgdesc='Flycut-style clipboard history daemon'
+arch=('x86_64' 'aarch64')
+url='https://github.com/davidawad/flycut-rs'
+license=('GPL-3.0-or-later')
+depends=('wl-clipboard' 'xclip')
+makedepends=('cargo' 'rust')
+source=("flycut-rs::git+https://github.com/davidawad/flycut-rs.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/flycut-rs"
+  cargo build --release --locked
+}
+
+package() {
+  cd "$srcdir/flycut-rs"
+  install -Dm755 target/release/flycut-rs "$pkgdir/usr/bin/flycut-rs"
+  install -Dm644 packaging/systemd/flycut-rs.service \
+    "$pkgdir/usr/lib/systemd/user/flycut-rs.service"
+  install -Dm644 packaging/hyprland/flycut-rs.conf \
+    "$pkgdir/usr/share/flycut-rs/flycut-rs.conf"
+  install -Dm644 packaging/hyprland/flycut-rs.lua \
+    "$pkgdir/usr/share/flycut-rs/flycut-rs.lua"
+  install -Dm644 config/defaults.toml \
+    "$pkgdir/usr/share/flycut-rs/defaults.toml"
+}

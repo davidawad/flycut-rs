@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>flycut-rs bezel</title>
+<!-- Reference mockup for the flycut-rs Rust implementation. Spec: docs/design/visual.md. Self-contained, no network. -->
+<style>
+*{box-sizing:border-box}
+:root{--ui:system-ui,sans-serif;--mono:ui-monospace,monospace;--fui:14px}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 var(--fui)/1.45 var(--ui);min-height:100vh}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,select,input{font:inherit;color:inherit}
+kbd{font:inherit;font-family:var(--mono);font-size:.85em;padding:0 .4em;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;background:var(--surface);color:var(--fg);white-space:nowrap}
+/* mock toolbar: themed with the same tokens, not part of the product UI */
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.bar h1{font-size:14px;font-weight:600;margin:0 8px 0 0}
+.bar nav{display:flex;gap:4px}
+.bar nav a,.seg button{padding:4px 10px;border:1px solid var(--border);background:transparent;border-radius:6px;text-decoration:none;color:var(--fg);cursor:pointer}
+.bar nav a[aria-current=page],.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.bar label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.bar select{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:3px 6px}
+.bar input[type=range]{width:90px;accent-color:var(--accent)}
+.stage{position:relative;padding:28px;overflow:hidden;background:var(--wallbg)}
+.wall{position:absolute;inset:0;padding:24px;display:flex;gap:24px;opacity:.9;pointer-events:none}
+.wall .w{flex:1;background:var(--wall2);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:9px;font-family:var(--mono);font-size:13px}
+.wall .w i{display:block;height:9px;border-radius:5px;background:var(--c1)}
+.stage>*:not(.wall){position:relative}
+h2{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--muted)}
+.cap{font-size:12px;color:var(--muted);margin-top:8px;max-width:480px}
+.cap b{color:var(--fg);font-weight:600}
+/* ---------- bezel (spec: docs/design/visual.md, Bezel anatomy) ---------- */
+.bezel{--lh:calc(var(--f)*1.375);position:relative;width:calc(var(--f)*var(--wem));max-width:100%;padding:calc(var(--u)*3) calc(var(--u)*4);border-radius:var(--radius);border:var(--bw) solid var(--border);background:var(--bg-a);color:var(--fg);font:400 var(--f)/var(--lh) var(--ui);display:flex;flex-direction:column;gap:calc(var(--u)*2)}
+.bezel.shadow{box-shadow:0 calc(var(--u)*.5) 0 calc(var(--u)*.5) color-mix(in srgb,var(--shadow) 8%,transparent),0 var(--u) 0 calc(var(--u)*1.5) color-mix(in srgb,var(--shadow) 5%,transparent),0 calc(var(--u)*2) 0 calc(var(--u)*3) color-mix(in srgb,var(--shadow) 3%,transparent)}
+.bezel.sticky{border-color:var(--accent)}
+.bezel .hd{display:flex;align-items:center;gap:calc(var(--u)*2);height:calc(var(--u)*6);font-size:.875em}
+.bezel .chip{height:calc(var(--u)*5);display:inline-flex;align-items:center;padding:0 calc(var(--u)*2);border:1px solid var(--border);border-radius:calc(var(--radius)/2);font-size:.857em;color:var(--muted);background:var(--surface)}
+.bezel .chip.st{border-color:var(--accent);color:var(--fg)}
+.bezel .chip.st::before{content:"";width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);border-radius:50%;background:var(--accent);margin-right:calc(var(--u)*1.5)}
+.bezel .pos{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bezel .pos b{color:var(--fg);font-weight:600}
+.bezel .body{min-height:calc(var(--lh)*3);overflow:hidden;overflow-wrap:anywhere}
+.bezel .body.fixed{height:var(--bodyh)}
+.bezel .t{white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden}
+.bezel .u{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden}
+.bezel .u .sch,.bezel .u .rest{color:var(--muted)}
+.bezel .u .host{font-weight:600}
+.bezel .code{background:var(--surface);border-radius:calc(var(--radius)/2);padding:calc(var(--u)*2);font-family:var(--mono);font-size:.9375em;line-height:var(--lh)}
+.bezel .code div{white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.bezel .ws{white-space:pre-wrap;color:var(--faint);font-family:var(--mono)}
+.bezel .ph{color:var(--muted)}
+.bezel .ws i,.bezel .ph i{font-style:normal}
+.bezel .meta{display:flex;justify-content:space-between;gap:12px;font-size:.75em;line-height:calc(var(--u)*4.5);color:var(--muted);font-variant-numeric:tabular-nums}
+.bezel .rail{display:flex;align-items:center;justify-content:center;height:calc(var(--u)*5);gap:calc(var(--u)*.75)}
+.bezel .rail i{display:block;width:calc(var(--u)*.75);height:calc(var(--u)*2);border-radius:calc(var(--u)*.375);background:var(--faint)}
+.bezel .rail i.sel{height:calc(var(--u)*4);background:var(--accent);width:calc(var(--u)*.75)}
+.bezel .rail i.stop{width:calc(var(--u)*.5);height:calc(var(--u)*4);background:var(--border);border-radius:1px;margin:0 calc(var(--u)*.5)}
+.bezel .rail i.dim{opacity:.55}
+.bezel .rail s{text-decoration:none;color:var(--faint);font-size:.75em;margin:0 calc(var(--u)*.5)}
+.bezel .hints{display:flex;gap:calc(var(--u)*4);justify-content:center;font-size:.75em;color:var(--muted);height:calc(var(--u)*5);align-items:center;white-space:nowrap}
+.bezel .hints span.off{opacity:.45}
+.bezel .hints kbd{margin-right:calc(var(--u)*1)}
+/* ---------- menus ---------- */
+.menu{background:var(--bg);border:1px solid var(--border);border-radius:calc(var(--radius)*.67);padding:6px;min-width:300px;max-width:380px;box-shadow:0 2px 0 2px color-mix(in srgb,var(--shadow) 10%,transparent),0 8px 0 6px color-mix(in srgb,var(--shadow) 5%,transparent);font-size:14px}
+.menu .it{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:calc(var(--radius)*.4);cursor:default;white-space:nowrap;height:30px}
+.menu .it[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
+.menu .it[aria-selected=true] .n,.menu .it[aria-selected=true] .acc,.menu .it[aria-selected=true] .nl{color:inherit;opacity:.85}
+.menu .it[aria-disabled=true]{color:var(--muted)}
+.menu .n{width:1.2em;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.menu .lb{flex:1;overflow:hidden;text-overflow:ellipsis}
+.menu .nl{color:var(--faint)}
+.menu .acc{color:var(--muted);font-size:12px}
+.menu hr{border:0;border-top:1px solid var(--border);margin:6px 4px}
+.menu .chk{width:1.2em;text-align:center}
+.stage>h2,.stage .cap,.stage figure>.cap{background:var(--bg);display:inline-block;padding:3px 8px;border-radius:6px;color:var(--fg)}
+.stage h2{margin-bottom:12px}
+
+</style></head>
+<body>
+<main id="app"></main>
+<script>
+/* flycut-rs design mockup: theme tokens. Same algorithm as docs/design/visual.md "Derivation". */
+const THEMES = {
+  "tokyo-night":      {label:"tokyo-night",      src:"Omarchy",  bg:"#1a1b26", fg:"#a9b1d6", accent:"#7aa2f7", danger:"#f7768e", c:["#f7768e","#9ece6a","#e0af68","#7aa2f7","#ad8ee6","#449dab"], mono:true},
+  "catppuccin-latte": {label:"catppuccin-latte", src:"Omarchy",  bg:"#eff1f5", fg:"#4c4f69", accent:"#1e66f5", danger:"#d20f39", c:["#d20f39","#40a02b","#df8e1d","#1e66f5","#ea76cb","#179299"], mono:true},
+  "gruvbox":          {label:"gruvbox",          src:"Omarchy",  bg:"#282828", fg:"#d4be98", accent:"#7daea3", danger:"#ea6962", c:["#ea6962","#a9b665","#d8a657","#7daea3","#d3869b","#89b482"], mono:true},
+  "generic-light":    {label:"generic light",    src:"fallback", bg:"#f6f5f4", fg:"#241f31", accent:"#3584e4", danger:"#c01c28", c:["#c01c28","#26a269","#e5a50a","#3584e4","#813d9c","#2190a4"], mono:false},
+  "generic-dark":     {label:"generic dark",     src:"fallback", bg:"#242424", fg:"#ebebeb", accent:"#78aeed", danger:"#ff7b63", c:["#ff7b63","#8ff0a4","#f9f06b","#78aeed","#dc8add","#93ddc2"], mono:false}
+};
+const FONTS = {
+  "omarchy": {label:"Omarchy (terminal mono)", ui:'"JetBrainsMono Nerd Font","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace', mono:'"JetBrainsMono Nerd Font","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace'},
+  "linux":   {label:"Linux (fontconfig sans)",  ui:'"Cantarell","Noto Sans","DejaVu Sans",system-ui,sans-serif', mono:'"DejaVu Sans Mono",ui-monospace,Menlo,Consolas,monospace'},
+  "macos":   {label:"macOS (SF)",               ui:'-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif', mono:'ui-monospace,"SF Mono",Menlo,monospace'},
+  "windows": {label:"Windows (Segoe UI)",       ui:'"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif', mono:'"Cascadia Mono",Consolas,ui-monospace,monospace'}
+};
+const hex2rgb = h => { h=h.replace('#',''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
+const rgb2hex = c => '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const mix = (a,b,t) => { const x=hex2rgb(a), y=hex2rgb(b); return rgb2hex(x.map((v,i)=>v*(1-t)+y[i]*t)); };
+const lin = v => { v/=255; return v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); };
+const lum = h => { const [r,g,b]=hex2rgb(h); return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b); };
+const cr = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
+const minCr = (c, bgs) => Math.min(...bgs.map(b=>cr(c,b)));
+const rgba = (h,a) => { const [r,g,b]=hex2rgb(h); return `rgba(${r},${g},${b},${a})`; };
+/* nudge colour c toward ink (white on dark surfaces, black on light) in 2% steps until it meets target on every worst-case backdrop */
+function ensure(c, bgs, target, ink){ let t=0, out=c; while(minCr(out,bgs)<target && t<1){ t=Math.min(1,t+0.02); out=mix(c,ink,t); } return out; }
+const EXTREME = {light:'#ffffff', dark:'#000000'};
+/* inputs: theme {bg,fg,accent,danger}, opts {opacity 0-100, minContrast, enforce, highContrast, overrides{}} */
+function derive(th, o={}){
+  const ov=o.overrides||{}, opacity=(o.opacity??90), minC=o.minContrast??7, enforce=o.enforce!==false, hc=!!o.highContrast;
+  const bg=ov.bg||th.bg, fg0=ov.fg||th.fg, acc0=ov.accent||th.accent, dan0=ov.danger||th.danger;
+  const dark = lum(bg) < 0.4, ink = dark ? '#ffffff' : '#000000';
+  let alpha = hc ? 100 : opacity, fg=fg0, raised=false;
+  const bgsAt = a => ['#000000','#ffffff'].map(b=>mix(b,bg,a/100));
+  const target = hc ? 12 : minC;
+  if(enforce){
+    for(;;){ fg = ensure(fg0, bgsAt(alpha), target, ink); if(minCr(fg,bgsAt(alpha))>=target || alpha>=100) break; alpha=Math.min(100,alpha+5); raised=true; }
+  }
+  const bgs = bgsAt(alpha);
+  const E = (c,t)=> enforce ? ensure(c,bgs,t,ink) : c;
+  const muted = ov.fg_muted || E(mix(bg,fg,hc?0.9:0.68),4.5);
+  const faint = ov.fg_faint || E(mix(bg,fg,0.45),3);
+  const surface = ov.surface || mix(bg,fg,0.06);
+  const border = ov.border || (hc?fg:mix(bg,fg,0.28));
+  const accent = E(acc0,3);
+  const danger = E(dan0,4.5);
+  const pick = [bg,fg].sort((p,q)=>cr(q,accent)-cr(p,accent))[0];
+  const onAccent = cr(pick,accent)>=4.5 ? pick : (cr('#000000',accent)>cr('#ffffff',accent)?'#000000':'#ffffff');
+  const t = {bg, bgA:rgba(bg,alpha/100), fg, muted, faint, surface, border, accent, onAccent, danger,
+    hover: mix(bg,fg,0.08), sel: mix(bg,accent,0.18), shadow: mix(bg,'#000000',0.92), alpha};
+  t.report = {
+    fg_in: fg0, fg_out: fg, fgRatioIn: minCr(fg0,bgsAt(opacity)), fgRatio: minCr(fg,bgs), fgOpaque: cr(fg,bg),
+    muted: minCr(muted,bgs), faint: minCr(faint,bgs), accent: minCr(accent,bgs), onAccent: cr(onAccent,accent),
+    danger: minCr(danger,bgs), border: minCr(border,bgs), alphaOut: alpha, raised, dark
+  };
+  return t;
+}
+function applyTokens(t, root=document.documentElement){
+  const m={'--bg':t.bg,'--bg-a':t.bgA,'--fg':t.fg,'--muted':t.muted,'--faint':t.faint,'--surface':t.surface,'--border':t.border,'--accent':t.accent,'--on-accent':t.onAccent,'--danger':t.danger,'--hover':t.hover,'--sel':t.sel,'--shadow':t.shadow};
+  for(const k in m) root.style.setProperty(k,m[k]);
+}
+
+
+/* ---- shared state + bezel renderer ---- */
+const params = new URLSearchParams(location.hash.slice(1));
+const STATE = { theme: params.get('t') in THEMES ? params.get('t') : 'tokyo-night', font: params.get('f') in FONTS ? params.get('f') : null,
+  cfg: {opacity:90,corner_radius:12,font_size:16,body_lines:6,width_em:30,border_width:1,shadow:true,show_hints:true,show_rail:true,show_meta:true,show_whitespace:true,density:'normal',wraparound:false,sticky:false,high_contrast:false,min_contrast:7},
+  overrides:{} };
+const esc = s => s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function applyTheme(){
+  const th=THEMES[STATE.theme], c=STATE.cfg;
+  const t=derive(th,{opacity:c.opacity,minContrast:c.min_contrast,highContrast:c.high_contrast,overrides:STATE.overrides});
+  applyTokens(t);
+  const f=FONTS[STATE.font||(th.mono?'omarchy':'linux')];
+  const r=document.documentElement.style;
+  r.setProperty('--ui',f.ui); r.setProperty('--mono',f.mono);
+  r.setProperty('--wallbg',mix(th.bg,th.c[3],.10)); r.setProperty('--wall2',mix(th.bg,th.fg,.10)); r.setProperty('--c1',mix(th.bg,th.fg,.22));
+  STATE.t=t; return t;
+}
+function toolbar(page, opts={}){
+  const pages=[['bezel.html','Bezel'],['tray.html','Tray menu'],['settings.html','Settings']];
+  const bar=document.createElement('div'); bar.className='bar';
+  bar.innerHTML=`<h1>flycut-rs visual system</h1><nav aria-label="Mockup pages">${pages.map(p=>`<a href="${p[0]}#${hashOf()}" ${p[0]===page?'aria-current="page"':''}>${p[1]}</a>`).join('')}</nav>
+  <div class="seg" role="group" aria-label="Theme">${Object.entries(THEMES).map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===STATE.theme}" title="${v.src} palette">${v.label}</button>`).join('')}</div>
+  <label>Font <select id="fontsel"><option value="">per theme</option>${Object.entries(FONTS).map(([k,v])=>`<option value="${k}" ${k===STATE.font?'selected':''}>${v.label}</option>`).join('')}</select></label>${opts.extra||''}`;
+  document.body.prepend(bar);
+  bar.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{STATE.theme=b.dataset.t;bar.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));sync()});
+  bar.querySelector('#fontsel').onchange=e=>{STATE.font=e.target.value||null;sync()};
+  function sync(){ history.replaceState(null,'','#'+hashOf()); bar.querySelectorAll('nav a').forEach(a=>a.href=a.getAttribute('href').split('#')[0]+'#'+hashOf()); window.render&&window.render(); }
+  return bar;
+}
+function hashOf(){ return 't='+STATE.theme+(STATE.font?'&f='+STATE.font:''); }
+function wallpaper(){ const th=THEMES[STATE.theme]; const col=th.c; const line=(w,i)=>`<i style="width:${w}%;background:${col[i%6]};opacity:.55"></i>`;
+  return `<div class="wall" aria-hidden="true">${[0,1].map(n=>`<div class="w">${[60,82,44,70,90,36,66,78,52,84,40,72,58,88,48,64,76,38].map((w,i)=>line(w,i+n*2)).join('')}</div>`).join('')}</div>`; }
+
+/* ---- entry classification (rules in visual.md, Content rules) ---- */
+const SAMPLES = [
+ {id:'text',  text:"Meeting moved to Thursday at 2pm. Can you send the revised agenda before then? I'll forward it to the whole team once you've confirmed the room.", more:null},
+ {id:'url',   text:"https://github.com/basecamp/omarchy/blob/master/themes/tokyo-night/colors.toml?plain=1&ref=dev#L1-L12", more:null},
+ {id:'code',  text:"fn cycle(&mut self, input: Input) -> Effect {\n    match (self.state, input) {\n        (State::Visible { selected, .. }, Input::Older) => {\n            let next = selected + 1;\n            if next < self.len { self.select(next) }\n            else if self.wraparound { self.select(0) }\n            else { Effect::None }\n        }\n        (_, Input::Cancel) => self.hide(),\n        _ => Effect::None,\n    }\n}", more:'+5 lines'},
+ {id:'long',  text:"The quarterly report covers three areas: revenue recognition changes introduced in the second quarter, the migration of the billing system to the new platform, and the staffing plan for the next fiscal year. Each section includes a summary, supporting tables, open questions for the finance committee, and a short list of decisions we need before the end of the month so the audit can proceed on schedule. Appendix A lists every vendor contract renewed this year with its term, price, and owner. Appendix B repeats the same data sorted by renewal date.", more:'+296 chars'},
+ {id:'multi', text:"Ada Lovelace\n12 St James's Square\nLondon SW1Y 4JH\nUnited Kingdom", more:null},
+ {id:'hash',  text:"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", more:null},
+ {id:'ws',    text:"   \t\n\n    ", more:null},
+ {id:'empty', text:"", more:null}
+];
+function classify(e){ if(e.text==='') return 'empty'; if(!e.text.trim()) return 'whitespace'; if(/^(https?|ftp|file|mailto):\S+$|^www\.\S+$/.test(e.text.trim())) return 'link';
+  const L=e.text.split('\n'); if(L.length>=3 && (L.filter(l=>/^( {2,}|\t)/.test(l)).length>=2 || /[{};]\s*$/.test(L[0]+L[1]))) return 'code'; return 'text'; }
+function metaOf(e,kind){ const n=[...e.text].length, L=e.text.split('\n').length;
+  if(kind==='empty') return '0 chars';
+  if(kind==='whitespace'){ const sp=(e.text.match(/ /g)||[]).length, tb=(e.text.match(/\t/g)||[]).length, nl=(e.text.match(/\n/g)||[]).length; return [sp&&`${sp} spaces`,tb&&`${tb} tab`,nl&&`${nl} newlines`].filter(Boolean).join(', '); }
+  return `${n.toLocaleString()} chars`+(L>1?`, ${L} lines`:''); }
+function bodyHTML(e,kind,cfg){
+  const t=e.text;
+  if(kind==='empty') return `<div class="ph">Empty entry</div>`;
+  if(kind==='whitespace'){ const g=cfg.show_whitespace; const s=esc(t).replace(/ /g,g?'<i>·</i>':' ').replace(/\t/g,g?'<i>→   </i>':'    ').replace(/\n/g,g?'<i>↵</i>\n':'\n'); return `<div class="ws">${s}</div>`; }
+  if(kind==='link'){ const m=t.trim().match(/^([a-z]+:\/\/)?([^\/?#]*)(.*)$/i); const brk=s=>[...s].map(c=>esc(c)+(/[\/?&=#.]/.test(c)?'<wbr>':'')).join(''); return `<div class="u"><span class="sch">${esc(m[1]||'')}</span><span class="host">${brk(m[2])}</span><span class="rest">${brk(m[3])}</span></div>`; }
+  if(kind==='code'){ const ls=t.replace(/\t/g,'    ').split('\n'); const cut=ls.length>cfg.body_lines; const show=ls.slice(0,cfg.body_lines); if(cut) show[show.length-1]=show[show.length-1].replace(/\s*$/,'')+' …'; return `<div class="code">${show.map(l=>`<div>${esc(l)||' '}</div>`).join('')}</div>`; }
+  return `<div class="t">${esc(t)}</div>`;
+}
+function hintsHTML(pos,total,sticky,wrap){
+  const olderOff=!wrap&&pos>=total, newerOff=!wrap&&pos<=1, only=total<=1;
+  return `<span class="${only||olderOff?'off':''}"><kbd>V</kbd>older</span><span class="${only||newerOff?'off':''}"><kbd>Shift</kbd><kbd>V</kbd>newer</span>`+(sticky?`<span><kbd>Enter</kbd>paste</span><span><kbd>Esc</kbd>close</span>`:`<span>release to paste</span><span><kbd>Esc</kbd>cancel</span>`);
+}
+function railHTML(pos,total,wrap,cap){
+  if(total<=1) return `<i class="sel"></i>`;
+  let lo=1,hi=total; if(total>cap){ lo=Math.max(1,Math.min(pos-Math.floor(cap/2),total-cap+1)); hi=lo+cap-1; }
+  let h=''; h+= lo===1 ? (wrap?'<s>‹</s>':'<i class="stop"></i>') : '<i class="dim"></i>';
+  for(let i=lo;i<=hi;i++) h+=`<i class="${i===pos?'sel':''}"></i>`;
+  h+= hi===total ? (wrap?'<s>›</s>':'<i class="stop"></i>') : '<i class="dim"></i>';
+  return h;
+}
+function bezelEl(e,{pos,total,sticky=false,bodyh=null,cfg=STATE.cfg,wrap=cfg.wraparound}){
+  const kind=classify(e), f=cfg.font_size, dens={compact:.75,normal:1,roomy:1.25}[cfg.density]||1, u=f/4*dens;
+  const el=document.createElement('div'); el.className='bezel'+(cfg.shadow?' shadow':'')+(sticky?' sticky':'');
+  el.setAttribute('role','group'); el.setAttribute('aria-label',`${pos} of ${total}, ${kind}: ${e.text.slice(0,80).replace(/\s+/g,' ')}`);
+  el.style.cssText=`--f:${f}px;--u:${u}px;--radius:${cfg.corner_radius}px;--bw:${cfg.border_width}px;--lines:${cfg.body_lines};--wem:${cfg.width_em}`;
+  const cap=Math.floor((cfg.width_em*f-8*u)/(1.5*u)); 
+  const more=e.more||null;
+  el.innerHTML=`<div class="hd"><span class="chip">${kind}</span>${sticky?'<span class="chip st">sticky</span>':''}<span class="pos"><b>${pos}</b> of ${total}</span></div>
+  <div class="body${bodyh?' fixed':''}" ${bodyh?`style="--bodyh:${bodyh}px"`:''}>${bodyHTML(e,kind,cfg)}</div>
+  ${cfg.show_meta?`<div class="meta"><span>${metaOf(e,kind)}</span><span>${more||''}</span></div>`:''}
+  ${cfg.show_rail?`<div class="rail" aria-hidden="true">${railHTML(pos,total,wrap,cap)}</div>`:''}
+  ${cfg.show_hints?`<div class="hints">${hintsHTML(pos,total,sticky,wrap)}</div>`:''}`;
+  return el;
+}
+
+
+const extra=`<label>Opacity <input type="range" id="op" min="0" max="100" value="90"><output id="opo">90</output></label>
+<label>Radius <input type="range" id="rad" min="0" max="64" value="12"><output id="rado">12</output></label>
+<label>Font <input type="range" id="fs" min="8" max="32" value="16"><output id="fso">16</output></label>
+<label>Lines <input type="range" id="ln" min="1" max="12" value="6"><output id="lno">6</output></label>
+<label><input type="checkbox" id="wrap"> wraparound</label><label><input type="checkbox" id="hc"> high contrast</label>`;
+toolbar('bezel.html',{extra});
+const $=s=>document.querySelector(s);
+const bind=(id,key,out,num=true)=>{const el=$('#'+id);el.oninput=()=>{STATE.cfg[key]=num?+el.value:el.checked;if(out)$('#'+out).textContent=el.value;render()}};
+bind('op','opacity','opo');bind('rad','corner_radius','rado');bind('fs','font_size','fso');bind('ln','body_lines','lno');bind('wrap','wraparound',null,false);bind('hc','high_contrast',null,false);
+// 50-entry history, newest first
+const HIST=Array.from({length:50},(_,i)=>SAMPLES[(i*3+i%5)%SAMPLES.length]);
+let live={pos:3,sticky:false,h:0};
+function render(){
+  applyTheme();
+  const c=STATE.cfg, T=STATE.t;
+  $('#app').innerHTML=`
+  <section class="stage" aria-labelledby="h-live" style="min-height:420px">${wallpaper()}
+    <h2 id="h-live" style="color:var(--fg)">Live: focus this page, then press V (older), Shift+V (newer), Home, End, S (sticky), R (reset height)</h2>
+    <div id="live"></div>
+    <p class="cap" style="color:var(--fg)">Height only grows while the bezel is open (ratchet), so cycling never makes the HUD jump. Body area is at least 3 lines.</p>
+  </section>
+  <section class="stage" aria-labelledby="h-gal"><h2 id="h-gal" style="color:var(--fg)">Entry types</h2><div id="gal" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${c.width_em*c.font_size+10}px,1fr));gap:28px 24px;position:relative"></div></section>
+  <section class="stage" aria-labelledby="h-pos"><h2 id="h-pos" style="color:var(--fg)">Position and mode</h2><div id="pos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${c.width_em*c.font_size+10}px,1fr));gap:28px 24px;position:relative"></div></section>
+  <section class="stage" aria-labelledby="h-tok"><h2 id="h-tok" style="color:var(--fg)">Resolved tokens and contrast (min over black and white backdrops at ${T.alpha}% effective opacity)</h2><div id="tok" style="position:relative"></div></section>`;
+  drawLive();
+  const gal=[['text',1,'text',"Plain prose: soft wrap on word boundaries, hard newlines kept, then clipped at body_lines with an ellipsis."],['url',2,'link',"Link: scheme and path muted, host semibold. Breaks after / ? & = # and . so the host stays on line 1."],['code',3,'code',"Code: monospace on a surface inset, never wraps; each line clips with an ellipsis. Last visible line ends with an ellipsis and the meta row says how many lines are hidden."],['long',4,'long',"Long text: body_lines then ellipsis; meta row counts remaining characters."],['multi',5,'multi',"Multi-line text: line breaks preserved, runs of 2+ blank lines collapse to one."],['hash',6,'hash',"Unbroken token: breaks at any grapheme when no break opportunity exists."],['ws',7,'ws',"Whitespace only: spaces, tabs and newlines drawn as faint glyphs; chip says whitespace."],['empty',8,'empty',"Empty: placeholder in muted text. Normally never stored; shown if one is."]];
+  $('#gal').innerHTML=''; gal.forEach(([id,pos,,cap])=>{const fig=document.createElement('figure');fig.style.margin=0;fig.appendChild(bezelEl(SAMPLES.find(s=>s.id===id),{pos,total:50}));const p=document.createElement('div');p.className='cap';p.style.color='var(--fg)';p.textContent=cap;fig.appendChild(p);$('#gal').appendChild(fig)});
+  const P=[['First entry (newest): left wall on the rail, "newer" hint dimmed.',{pos:1,total:50},SAMPLES[0]],['Last entry (oldest): right wall on the rail, "older" hint dimmed.',{pos:50,total:50},SAMPLES[4]],['Only entry: single tick, both directions dimmed.',{pos:1,total:1},SAMPLES[0]],['Wraparound on, at the last entry: wall replaced by a wrap arrow and neither hint dims.',{pos:50,total:50,wrap:true},SAMPLES[1]],['Sticky mode: accent border, "sticky" chip with dot, hints change to Enter and Esc.',{pos:4,total:50,sticky:true},SAMPLES[0]],['History of 500: rail shows a 31-tick window around the selection; dim ticks at an edge mean more entries beyond it.',{pos:240,total:500},SAMPLES[3]]];
+  $('#pos').innerHTML=''; P.forEach(([cap,o,s])=>{const fig=document.createElement('figure');fig.style.margin=0;fig.appendChild(bezelEl(s,o));const p=document.createElement('div');p.className='cap';p.style.color='var(--fg)';p.textContent=cap;fig.appendChild(p);$('#pos').appendChild(fig)});
+  const r=T.report, row=(n,fgc,bgc,v,tg)=>`<tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${fgc};border:1px solid var(--border);vertical-align:-2px"></span> ${n}</td><td><code>${fgc}</code></td><td>${v.toFixed(2)}:1</td><td>${tg}:1</td><td>${v>=tg-0.005?'pass':'below target (decorative)'}</td></tr>`;
+  $('#tok').innerHTML=`<table style="border-collapse:collapse;background:var(--bg);border:1px solid var(--border);border-radius:8px"><thead><tr style="text-align:left;color:var(--muted)"><th style="padding:6px 12px">token</th><th>value</th><th>contrast</th><th>target</th><th>result</th></tr></thead><tbody style="font-variant-numeric:tabular-nums">
+  ${row('fg (primary)',T.fg,T.bg,r.fgRatio,c.high_contrast?12:c.min_contrast)}${row('fg_muted',T.muted,T.bg,r.muted,4.5)}${row('fg_faint',T.faint,T.bg,r.faint,3)}${row('accent',T.accent,T.bg,r.accent,3)}${row('on_accent on accent',T.onAccent,T.accent,r.onAccent,4.5)}${row('danger',T.danger,T.bg,r.danger,4.5)}${row('border',T.border,T.bg,r.border,1)}</tbody></table>
+  <p class="cap" style="color:var(--fg)">Theme fg ${r.fg_in} gives ${r.fgRatioIn.toFixed(2)}:1 at the configured opacity; ${r.fg_in===r.fg_out?'no nudge needed.':'nudged to '+r.fg_out+'.'} ${r.raised?'Effective opacity raised to '+r.alphaOut+'% to reach the target.':''}</p>`;
+  $('#tok td,#tok th')&&document.querySelectorAll('#tok td,#tok th').forEach(x=>x.style.padding='5px 12px');
+}
+function drawLive(){
+  const host=$('#live'); host.innerHTML=''; const total=HIST.length;
+  let el=bezelEl(HIST[live.pos-1],{pos:live.pos,total,sticky:live.sticky,bodyh:live.h||null});
+  host.appendChild(el);
+  const h=el.querySelector('.body').offsetHeight; if(h>live.h){live.h=h; host.innerHTML=''; host.appendChild(bezelEl(HIST[live.pos-1],{pos:live.pos,total,sticky:live.sticky,bodyh:live.h}));}
+}
+document.addEventListener('keydown',e=>{ if(e.target.matches('input,select'))return; const total=HIST.length, w=STATE.cfg.wraparound; let k=e.key.toLowerCase();
+  if(k==='v'&&!e.shiftKey) live.pos = live.pos<total?live.pos+1:(w?1:live.pos);
+  else if(k==='v'&&e.shiftKey) live.pos = live.pos>1?live.pos-1:(w?total:live.pos);
+  else if(k==='home') live.pos=1; else if(k==='end') live.pos=total; else if(k==='s') live.sticky=!live.sticky; else if(k==='r') live.h=0; else return;
+  e.preventDefault(); drawLive(); });
+render();
+
+</script>
+</body></html>

@@ -1,0 +1,15 @@
+# Built-in fallback palettes from docs/design/visual.md ("Inputs", Fallback
+# column). Used for any input token the OS theme source does not provide.
+# Format: one [light] and one [dark] table of "#rrggbb" strings.
+
+[light]
+bg = "#f6f5f4"
+fg = "#241f31"
+accent = "#3584e4"
+danger = "#c01c28"
+
+[dark]
+bg = "#242424"
+fg = "#ebebeb"
+accent = "#78aeed"
+danger = "#ff7b63"

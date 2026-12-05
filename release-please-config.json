@@ -1,0 +1,19 @@
+{
+  "packages": {
+    ".": {
+      "release-type": "rust",
+      "package-name": "flycut-rs",
+      "initial-version": "0.1.0",
+      "include-v-in-tag": true,
+      "draft-pull-request": true,
+      "extra-files": [
+        { "type": "toml", "path": "crates/core/Cargo.toml", "jsonpath": "$.package.version" },
+        { "type": "toml", "path": "crates/ui/Cargo.toml", "jsonpath": "$.package.version" },
+        { "type": "toml", "path": "crates/linux/Cargo.toml", "jsonpath": "$.package.version" },
+        { "type": "toml", "path": "crates/windows/Cargo.toml", "jsonpath": "$.package.version" },
+        { "type": "toml", "path": "crates/macos/Cargo.toml", "jsonpath": "$.package.version" },
+        { "type": "generic", "path": "packaging/arch/PKGBUILD" }
+      ]
+    }
+  }
+}

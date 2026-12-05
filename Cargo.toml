@@ -1,0 +1,86 @@
+[package]
+name = "flycut-rs"
+version = "0.3.2"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["David Awad"]
+
+[workspace]
+members = ["crates/core", "crates/ui", "crates/linux", "crates/render", "crates/windows", "crates/macos", "crates/x11"]
+resolver = "2"
+
+[workspace.dependencies]
+criterion = "=0.8.2"
+
+[profile.perf]
+inherits = "release"
+debug = "line-tables-only"
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+base64 = "0.22"
+flycut-core = { path = "crates/core" }
+flycut-ui = { path = "crates/ui" }
+serde_json = "1"
+toml = "0.9"
+rmcp = { version = "3", default-features = false, features = ["macros", "schemars", "server", "transport-io", "transport-streamable-http-server"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std"] }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+flycut-linux = { path = "crates/linux" }
+flycut-x11 = { path = "crates/x11" }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "net", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+flycut-windows = { path = "crates/windows" }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Pipes", "Win32_Storage_FileSystem", "Win32_Security", "Win32_System_IO", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+flycut-macos = { path = "crates/macos" }
+flycut-render = { path = "crates/render" }
+objc2 = "0.6"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
+lopdf = "0.48"
+
+
+# Lint set from swe-project-plugin-pack-rust lints/ (house rules merged with BeautifulRust v1.5.0).
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "warn"
+panic = "deny"
+struct_excessive_bools = "warn"
+fn_params_excessive_bools = "warn"
+too_many_lines = "warn"
+too_many_arguments = "warn"
+type_complexity = "warn"
+# From BeautifulRust ().
+panic_in_result_fn = "warn"
+missing_assert_message = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+clone_on_ref_ptr = "warn"
+redundant_clone = "warn"
+rc_buffer = "warn"
+string_add = "warn"
+dbg_macro = "warn"
+todo = "warn"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+module_inception = "allow"
+enum_glob_use = "allow"

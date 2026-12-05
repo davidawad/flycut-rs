@@ -1,0 +1,5 @@
+inputs:
+  devenv:
+    url: github:cachix/devenv/v1.7.0
+  nixpkgs:
+    url: github:NixOS/nixpkgs/205fd4226592cc83fd4c0885a3e4c9c400efabb5

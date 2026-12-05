@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>flycut-rs settings</title>
+<!-- Reference mockup for the flycut-rs Rust implementation. Spec: docs/design/visual.md. Self-contained, no network. -->
+<style>
+*{box-sizing:border-box}
+:root{--ui:system-ui,sans-serif;--mono:ui-monospace,monospace;--fui:14px}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 var(--fui)/1.45 var(--ui);min-height:100vh}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,select,input{font:inherit;color:inherit}
+kbd{font:inherit;font-family:var(--mono);font-size:.85em;padding:0 .4em;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;background:var(--surface);color:var(--fg);white-space:nowrap}
+/* mock toolbar: themed with the same tokens, not part of the product UI */
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.bar h1{font-size:14px;font-weight:600;margin:0 8px 0 0}
+.bar nav{display:flex;gap:4px}
+.bar nav a,.seg button{padding:4px 10px;border:1px solid var(--border);background:transparent;border-radius:6px;text-decoration:none;color:var(--fg);cursor:pointer}
+.bar nav a[aria-current=page],.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.bar label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.bar select{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:3px 6px}
+.bar input[type=range]{width:90px;accent-color:var(--accent)}
+.stage{position:relative;padding:28px;overflow:hidden;background:var(--wallbg)}
+.wall{position:absolute;inset:0;padding:24px;display:flex;gap:24px;opacity:.9;pointer-events:none}
+.wall .w{flex:1;background:var(--wall2);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:9px;font-family:var(--mono);font-size:13px}
+.wall .w i{display:block;height:9px;border-radius:5px;background:var(--c1)}
+.stage>*:not(.wall){position:relative}
+h2{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--muted)}
+.cap{font-size:12px;color:var(--muted);margin-top:8px;max-width:480px}
+.cap b{color:var(--fg);font-weight:600}
+/* ---------- bezel (spec: docs/design/visual.md, Bezel anatomy) ---------- */
+.bezel{--lh:calc(var(--f)*1.375);position:relative;width:calc(var(--f)*var(--wem));max-width:100%;padding:calc(var(--u)*3) calc(var(--u)*4);border-radius:var(--radius);border:var(--bw) solid var(--border);background:var(--bg-a);color:var(--fg);font:400 var(--f)/var(--lh) var(--ui);display:flex;flex-direction:column;gap:calc(var(--u)*2)}
+.bezel.shadow{box-shadow:0 calc(var(--u)*.5) 0 calc(var(--u)*.5) color-mix(in srgb,var(--shadow) 8%,transparent),0 var(--u) 0 calc(var(--u)*1.5) color-mix(in srgb,var(--shadow) 5%,transparent),0 calc(var(--u)*2) 0 calc(var(--u)*3) color-mix(in srgb,var(--shadow) 3%,transparent)}
+.bezel.sticky{border-color:var(--accent)}
+.bezel .hd{display:flex;align-items:center;gap:calc(var(--u)*2);height:calc(var(--u)*6);font-size:.875em}
+.bezel .chip{height:calc(var(--u)*5);display:inline-flex;align-items:center;padding:0 calc(var(--u)*2);border:1px solid var(--border);border-radius:calc(var(--radius)/2);font-size:.857em;color:var(--muted);background:var(--surface)}
+.bezel .chip.st{border-color:var(--accent);color:var(--fg)}
+.bezel .chip.st::before{content:"";width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);border-radius:50%;background:var(--accent);margin-right:calc(var(--u)*1.5)}
+.bezel .pos{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bezel .pos b{color:var(--fg);font-weight:600}
+.bezel .body{min-height:calc(var(--lh)*3);overflow:hidden;overflow-wrap:anywhere}
+.bezel .body.fixed{height:var(--bodyh)}
+.bezel .t{white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden}
+.bezel .u{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden}
+.bezel .u .sch,.bezel .u .rest{color:var(--muted)}
+.bezel .u .host{font-weight:600}
+.bezel .code{background:var(--surface);border-radius:calc(var(--radius)/2);padding:calc(var(--u)*2);font-family:var(--mono);font-size:.9375em;line-height:var(--lh)}
+.bezel .code div{white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.bezel .ws{white-space:pre-wrap;color:var(--faint);font-family:var(--mono)}
+.bezel .ph{color:var(--muted)}
+.bezel .ws i,.bezel .ph i{font-style:normal}
+.bezel .meta{display:flex;justify-content:space-between;gap:12px;font-size:.75em;line-height:calc(var(--u)*4.5);color:var(--muted);font-variant-numeric:tabular-nums}
+.bezel .rail{display:flex;align-items:center;justify-content:center;height:calc(var(--u)*5);gap:calc(var(--u)*.75)}
+.bezel .rail i{display:block;width:calc(var(--u)*.75);height:calc(var(--u)*2);border-radius:calc(var(--u)*.375);background:var(--faint)}
+.bezel .rail i.sel{height:calc(var(--u)*4);background:var(--accent);width:calc(var(--u)*.75)}
+.bezel .rail i.stop{width:calc(var(--u)*.5);height:calc(var(--u)*4);background:var(--border);border-radius:1px;margin:0 calc(var(--u)*.5)}
+.bezel .rail i.dim{opacity:.55}
+.bezel .rail s{text-decoration:none;color:var(--faint);font-size:.75em;margin:0 calc(var(--u)*.5)}
+.bezel .hints{display:flex;gap:calc(var(--u)*4);justify-content:center;font-size:.75em;color:var(--muted);height:calc(var(--u)*5);align-items:center;white-space:nowrap}
+.bezel .hints span.off{opacity:.45}
+.bezel .hints kbd{margin-right:calc(var(--u)*1)}
+/* ---------- menus ---------- */
+.menu{background:var(--bg);border:1px solid var(--border);border-radius:calc(var(--radius)*.67);padding:6px;min-width:300px;max-width:380px;box-shadow:0 2px 0 2px color-mix(in srgb,var(--shadow) 10%,transparent),0 8px 0 6px color-mix(in srgb,var(--shadow) 5%,transparent);font-size:14px}
+.menu .it{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:calc(var(--radius)*.4);cursor:default;white-space:nowrap;height:30px}
+.menu .it[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
+.menu .it[aria-selected=true] .n,.menu .it[aria-selected=true] .acc,.menu .it[aria-selected=true] .nl{color:inherit;opacity:.85}
+.menu .it[aria-disabled=true]{color:var(--muted)}
+.menu .n{width:1.2em;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.menu .lb{flex:1;overflow:hidden;text-overflow:ellipsis}
+.menu .nl{color:var(--faint)}
+.menu .acc{color:var(--muted);font-size:12px}
+.menu hr{border:0;border-top:1px solid var(--border);margin:6px 4px}
+.menu .chk{width:1.2em;text-align:center}
+.stage>h2,.stage .cap,.stage figure>.cap{background:var(--bg);display:inline-block;padding:3px 8px;border-radius:6px;color:var(--fg)}
+.stage h2{margin-bottom:12px}
+body{padding:0}
+#app{padding:28px;background:var(--wallbg);min-height:calc(100vh - 52px);position:relative}
+.win{position:relative;margin:0 auto;max-width:1240px;height:min(780px,calc(100vh - 110px));min-height:560px;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 2px 0 2px color-mix(in srgb,var(--shadow) 10%,transparent),0 10px 0 8px color-mix(in srgb,var(--shadow) 5%,transparent);font-size:var(--fui)}
+.tb{display:flex;justify-content:space-between;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);font-weight:600}
+.wc{color:var(--muted)}
+.cols{flex:1;display:grid;grid-template-columns:220px 1fr;min-height:0}
+.cols.withprev{grid-template-columns:220px 1fr 360px}
+.side{border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px;gap:10px;background:var(--surface);min-height:0}
+.search input{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.side nav{display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1}
+.nv{display:flex;justify-content:space-between;align-items:center;border:0;background:transparent;padding:7px 10px;border-radius:8px;text-align:left;cursor:pointer;color:var(--fg)}
+.nv:hover{background:var(--hover)}
+.nv[aria-current=true]{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.nv em{font-style:normal;color:var(--muted);font-size:.857em;font-variant-numeric:tabular-nums}
+.nv em.d{color:var(--on-accent);background:var(--accent);padding:0 6px;border-radius:9px}
+.sf{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);padding-top:10px}
+.cnt{color:var(--muted);font-size:.857em;text-align:center}
+.ghost{border:1px solid var(--border);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--fg)}
+.ghost:hover:not(:disabled){background:var(--hover)}.ghost:disabled{opacity:.5;cursor:default}
+.wide{width:100%}
+.mainc{overflow:auto;padding:18px 24px 40px}
+.mainc h2{font-size:1.35em;margin:6px 0 2px;color:var(--fg)}
+.mainc h3{font-size:1em;margin:22px 0 4px;font-weight:600;color:var(--muted)}
+.blurb{margin:0 0 10px;color:var(--muted)}
+.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto 64px;gap:12px;align-items:center;padding:12px 8px;border-bottom:1px solid var(--border);border-radius:8px}
+.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;background:var(--hover)}
+.dot{width:7px;height:7px;border-radius:50%;background:transparent}
+.row.mod .dot{background:var(--accent)}
+.ti{font-weight:600}.doc{color:var(--muted);font-size:.929em;max-width:60ch}
+.kp{font-family:var(--mono);font-size:.8em;color:var(--faint);display:block;margin-top:2px}
+.prop{font-weight:400;font-size:.75em;margin-left:8px;border:1px dashed var(--faint);border-radius:5px;padding:0 6px;color:var(--muted)}
+.err{color:var(--danger);font-size:.929em;margin-top:4px}
+mark{background:var(--sel);color:var(--fg);border-bottom:2px solid var(--accent);border-radius:2px}
+.ctl{display:flex;align-items:center;gap:10px}
+.ctl input[type=range]{width:150px;accent-color:var(--accent)}
+.num{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.num input{width:62px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg);text-align:right}
+input.hex,input.txt,.chips input{padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);width:190px}
+input[aria-invalid=true]{border-color:var(--danger)}
+.swatch{width:22px;height:22px;border-radius:6px;border:1px solid var(--border)}
+.sw{width:42px;height:24px;border-radius:12px;border:1px solid var(--border);background:var(--surface);position:relative;cursor:pointer;padding:0}
+.sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:left .09s}
+.sw[aria-checked=true]{background:var(--accent);border-color:var(--accent)}
+.sw[aria-checked=true] i{left:20px;background:var(--on-accent)}
+.segc{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.segc button{border:0;background:transparent;padding:5px 12px;cursor:pointer;border-right:1px solid var(--border)}
+.segc button:last-child{border-right:0}
+.segc button[aria-checked=true]{background:var(--accent);color:var(--on-accent)}
+.chord{display:flex;align-items:center;gap:4px;min-width:200px;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.pl{color:var(--faint)}.rec{color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-width:340px}
+.chipx{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 9px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.chipx button{border:0;background:transparent;cursor:pointer;color:var(--muted);padding:0 5px}
+.rst{border:0;background:transparent;color:var(--accent);cursor:pointer;text-decoration:underline;padding:4px;justify-self:end}
+.rst:disabled{visibility:hidden}
+.prev{border-left:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;background:var(--surface)}
+.prev h2{margin:0;font-size:1em}
+.pstage{position:relative;background:var(--wallbg);border:1px solid var(--border);border-radius:10px;padding:14px;overflow:hidden;min-height:300px;display:flex;align-items:center;justify-content:center}
+.pstage .wall{padding:10px;gap:10px}.pstage .wall .w{padding:8px}
+.pstage .bezel{zoom:.6}
+.empty{padding:40px 10px;color:var(--muted)}.empty b{color:var(--fg)}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:10px;display:flex;gap:12px;align-items:center}
+.toast button{background:transparent;border:0;color:inherit;text-decoration:underline;cursor:pointer;font-weight:600}
+@media (max-width:1100px){.cols.withprev{grid-template-columns:200px 1fr}.prev{display:none}}
+
+</style></head>
+<body>
+<main id="app"></main>
+<script>
+/* flycut-rs design mockup: theme tokens. Same algorithm as docs/design/visual.md "Derivation". */
+const THEMES = {
+  "tokyo-night":      {label:"tokyo-night",      src:"Omarchy",  bg:"#1a1b26", fg:"#a9b1d6", accent:"#7aa2f7", danger:"#f7768e", c:["#f7768e","#9ece6a","#e0af68","#7aa2f7","#ad8ee6","#449dab"], mono:true},
+  "catppuccin-latte": {label:"catppuccin-latte", src:"Omarchy",  bg:"#eff1f5", fg:"#4c4f69", accent:"#1e66f5", danger:"#d20f39", c:["#d20f39","#40a02b","#df8e1d","#1e66f5","#ea76cb","#179299"], mono:true},
+  "gruvbox":          {label:"gruvbox",          src:"Omarchy",  bg:"#282828", fg:"#d4be98", accent:"#7daea3", danger:"#ea6962", c:["#ea6962","#a9b665","#d8a657","#7daea3","#d3869b","#89b482"], mono:true},
+  "generic-light":    {label:"generic light",    src:"fallback", bg:"#f6f5f4", fg:"#241f31", accent:"#3584e4", danger:"#c01c28", c:["#c01c28","#26a269","#e5a50a","#3584e4","#813d9c","#2190a4"], mono:false},
+  "generic-dark":     {label:"generic dark",     src:"fallback", bg:"#242424", fg:"#ebebeb", accent:"#78aeed", danger:"#ff7b63", c:["#ff7b63","#8ff0a4","#f9f06b","#78aeed","#dc8add","#93ddc2"], mono:false}
+};
+const FONTS = {
+  "omarchy": {label:"Omarchy (terminal mono)", ui:'"JetBrainsMono Nerd Font","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace', mono:'"JetBrainsMono Nerd Font","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace'},
+  "linux":   {label:"Linux (fontconfig sans)",  ui:'"Cantarell","Noto Sans","DejaVu Sans",system-ui,sans-serif', mono:'"DejaVu Sans Mono",ui-monospace,Menlo,Consolas,monospace'},
+  "macos":   {label:"macOS (SF)",               ui:'-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif', mono:'ui-monospace,"SF Mono",Menlo,monospace'},
+  "windows": {label:"Windows (Segoe UI)",       ui:'"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif', mono:'"Cascadia Mono",Consolas,ui-monospace,monospace'}
+};
+const hex2rgb = h => { h=h.replace('#',''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
+const rgb2hex = c => '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const mix = (a,b,t) => { const x=hex2rgb(a), y=hex2rgb(b); return rgb2hex(x.map((v,i)=>v*(1-t)+y[i]*t)); };
+const lin = v => { v/=255; return v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); };
+const lum = h => { const [r,g,b]=hex2rgb(h); return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b); };
+const cr = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
+const minCr = (c, bgs) => Math.min(...bgs.map(b=>cr(c,b)));
+const rgba = (h,a) => { const [r,g,b]=hex2rgb(h); return `rgba(${r},${g},${b},${a})`; };
+/* nudge colour c toward ink (white on dark surfaces, black on light) in 2% steps until it meets target on every worst-case backdrop */
+function ensure(c, bgs, target, ink){ let t=0, out=c; while(minCr(out,bgs)<target && t<1){ t=Math.min(1,t+0.02); out=mix(c,ink,t); } return out; }
+const EXTREME = {light:'#ffffff', dark:'#000000'};
+/* inputs: theme {bg,fg,accent,danger}, opts {opacity 0-100, minContrast, enforce, highContrast, overrides{}} */
+function derive(th, o={}){
+  const ov=o.overrides||{}, opacity=(o.opacity??90), minC=o.minContrast??7, enforce=o.enforce!==false, hc=!!o.highContrast;
+  const bg=ov.bg||th.bg, fg0=ov.fg||th.fg, acc0=ov.accent||th.accent, dan0=ov.danger||th.danger;
+  const dark = lum(bg) < 0.4, ink = dark ? '#ffffff' : '#000000';
+  let alpha = hc ? 100 : opacity, fg=fg0, raised=false;
+  const bgsAt = a => ['#000000','#ffffff'].map(b=>mix(b,bg,a/100));
+  const target = hc ? 12 : minC;
+  if(enforce){
+    for(;;){ fg = ensure(fg0, bgsAt(alpha), target, ink); if(minCr(fg,bgsAt(alpha))>=target || alpha>=100) break; alpha=Math.min(100,alpha+5); raised=true; }
+  }
+  const bgs = bgsAt(alpha);
+  const E = (c,t)=> enforce ? ensure(c,bgs,t,ink) : c;
+  const muted = ov.fg_muted || E(mix(bg,fg,hc?0.9:0.68),4.5);
+  const faint = ov.fg_faint || E(mix(bg,fg,0.45),3);
+  const surface = ov.surface || mix(bg,fg,0.06);
+  const border = ov.border || (hc?fg:mix(bg,fg,0.28));
+  const accent = E(acc0,3);
+  const danger = E(dan0,4.5);
+  const pick = [bg,fg].sort((p,q)=>cr(q,accent)-cr(p,accent))[0];
+  const onAccent = cr(pick,accent)>=4.5 ? pick : (cr('#000000',accent)>cr('#ffffff',accent)?'#000000':'#ffffff');
+  const t = {bg, bgA:rgba(bg,alpha/100), fg, muted, faint, surface, border, accent, onAccent, danger,
+    hover: mix(bg,fg,0.08), sel: mix(bg,accent,0.18), shadow: mix(bg,'#000000',0.92), alpha};
+  t.report = {
+    fg_in: fg0, fg_out: fg, fgRatioIn: minCr(fg0,bgsAt(opacity)), fgRatio: minCr(fg,bgs), fgOpaque: cr(fg,bg),
+    muted: minCr(muted,bgs), faint: minCr(faint,bgs), accent: minCr(accent,bgs), onAccent: cr(onAccent,accent),
+    danger: minCr(danger,bgs), border: minCr(border,bgs), alphaOut: alpha, raised, dark
+  };
+  return t;
+}
+function applyTokens(t, root=document.documentElement){
+  const m={'--bg':t.bg,'--bg-a':t.bgA,'--fg':t.fg,'--muted':t.muted,'--faint':t.faint,'--surface':t.surface,'--border':t.border,'--accent':t.accent,'--on-accent':t.onAccent,'--danger':t.danger,'--hover':t.hover,'--sel':t.sel,'--shadow':t.shadow};
+  for(const k in m) root.style.setProperty(k,m[k]);
+}
+
+
+/* ---- shared state + bezel renderer ---- */
+const params = new URLSearchParams(location.hash.slice(1));
+const STATE = { theme: params.get('t') in THEMES ? params.get('t') : 'tokyo-night', font: params.get('f') in FONTS ? params.get('f') : null,
+  cfg: {opacity:90,corner_radius:12,font_size:16,body_lines:6,width_em:30,border_width:1,shadow:true,show_hints:true,show_rail:true,show_meta:true,show_whitespace:true,density:'normal',wraparound:false,sticky:false,high_contrast:false,min_contrast:7},
+  overrides:{} };
+const esc = s => s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function applyTheme(){
+  const th=THEMES[STATE.theme], c=STATE.cfg;
+  const t=derive(th,{opacity:c.opacity,minContrast:c.min_contrast,highContrast:c.high_contrast,overrides:STATE.overrides});
+  applyTokens(t);
+  const f=FONTS[STATE.font||(th.mono?'omarchy':'linux')];
+  const r=document.documentElement.style;
+  r.setProperty('--ui',f.ui); r.setProperty('--mono',f.mono);
+  r.setProperty('--wallbg',mix(th.bg,th.c[3],.10)); r.setProperty('--wall2',mix(th.bg,th.fg,.10)); r.setProperty('--c1',mix(th.bg,th.fg,.22));
+  STATE.t=t; return t;
+}
+function toolbar(page, opts={}){
+  const pages=[['bezel.html','Bezel'],['tray.html','Tray menu'],['settings.html','Settings']];
+  const bar=document.createElement('div'); bar.className='bar';
+  bar.innerHTML=`<h1>flycut-rs visual system</h1><nav aria-label="Mockup pages">${pages.map(p=>`<a href="${p[0]}#${hashOf()}" ${p[0]===page?'aria-current="page"':''}>${p[1]}</a>`).join('')}</nav>
+  <div class="seg" role="group" aria-label="Theme">${Object.entries(THEMES).map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===STATE.theme}" title="${v.src} palette">${v.label}</button>`).join('')}</div>
+  <label>Font <select id="fontsel"><option value="">per theme</option>${Object.entries(FONTS).map(([k,v])=>`<option value="${k}" ${k===STATE.font?'selected':''}>${v.label}</option>`).join('')}</select></label>${opts.extra||''}`;
+  document.body.prepend(bar);
+  bar.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{STATE.theme=b.dataset.t;bar.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));sync()});
+  bar.querySelector('#fontsel').onchange=e=>{STATE.font=e.target.value||null;sync()};
+  function sync(){ history.replaceState(null,'','#'+hashOf()); bar.querySelectorAll('nav a').forEach(a=>a.href=a.getAttribute('href').split('#')[0]+'#'+hashOf()); window.render&&window.render(); }
+  return bar;
+}
+function hashOf(){ return 't='+STATE.theme+(STATE.font?'&f='+STATE.font:''); }
+function wallpaper(){ const th=THEMES[STATE.theme]; const col=th.c; const line=(w,i)=>`<i style="width:${w}%;background:${col[i%6]};opacity:.55"></i>`;
+  return `<div class="wall" aria-hidden="true">${[0,1].map(n=>`<div class="w">${[60,82,44,70,90,36,66,78,52,84,40,72,58,88,48,64,76,38].map((w,i)=>line(w,i+n*2)).join('')}</div>`).join('')}</div>`; }
+
+/* ---- entry classification (rules in visual.md, Content rules) ---- */
+const SAMPLES = [
+ {id:'text',  text:"Meeting moved to Thursday at 2pm. Can you send the revised agenda before then? I'll forward it to the whole team once you've confirmed the room.", more:null},
+ {id:'url',   text:"https://github.com/basecamp/omarchy/blob/master/themes/tokyo-night/colors.toml?plain=1&ref=dev#L1-L12", more:null},
+ {id:'code',  text:"fn cycle(&mut self, input: Input) -> Effect {\n    match (self.state, input) {\n        (State::Visible { selected, .. }, Input::Older) => {\n            let next = selected + 1;\n            if next < self.len { self.select(next) }\n            else if self.wraparound { self.select(0) }\n            else { Effect::None }\n        }\n        (_, Input::Cancel) => self.hide(),\n        _ => Effect::None,\n    }\n}", more:'+5 lines'},
+ {id:'long',  text:"The quarterly report covers three areas: revenue recognition changes introduced in the second quarter, the migration of the billing system to the new platform, and the staffing plan for the next fiscal year. Each section includes a summary, supporting tables, open questions for the finance committee, and a short list of decisions we need before the end of the month so the audit can proceed on schedule. Appendix A lists every vendor contract renewed this year with its term, price, and owner. Appendix B repeats the same data sorted by renewal date.", more:'+296 chars'},
+ {id:'multi', text:"Ada Lovelace\n12 St James's Square\nLondon SW1Y 4JH\nUnited Kingdom", more:null},
+ {id:'hash',  text:"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", more:null},
+ {id:'ws',    text:"   \t\n\n    ", more:null},
+ {id:'empty', text:"", more:null}
+];
+function classify(e){ if(e.text==='') return 'empty'; if(!e.text.trim()) return 'whitespace'; if(/^(https?|ftp|file|mailto):\S+$|^www\.\S+$/.test(e.text.trim())) return 'link';
+  const L=e.text.split('\n'); if(L.length>=3 && (L.filter(l=>/^( {2,}|\t)/.test(l)).length>=2 || /[{};]\s*$/.test(L[0]+L[1]))) return 'code'; return 'text'; }
+function metaOf(e,kind){ const n=[...e.text].length, L=e.text.split('\n').length;
+  if(kind==='empty') return '0 chars';
+  if(kind==='whitespace'){ const sp=(e.text.match(/ /g)||[]).length, tb=(e.text.match(/\t/g)||[]).length, nl=(e.text.match(/\n/g)||[]).length; return [sp&&`${sp} spaces`,tb&&`${tb} tab`,nl&&`${nl} newlines`].filter(Boolean).join(', '); }
+  return `${n.toLocaleString()} chars`+(L>1?`, ${L} lines`:''); }
+function bodyHTML(e,kind,cfg){
+  const t=e.text;
+  if(kind==='empty') return `<div class="ph">Empty entry</div>`;
+  if(kind==='whitespace'){ const g=cfg.show_whitespace; const s=esc(t).replace(/ /g,g?'<i>·</i>':' ').replace(/\t/g,g?'<i>→   </i>':'    ').replace(/\n/g,g?'<i>↵</i>\n':'\n'); return `<div class="ws">${s}</div>`; }
+  if(kind==='link'){ const m=t.trim().match(/^([a-z]+:\/\/)?([^\/?#]*)(.*)$/i); const brk=s=>[...s].map(c=>esc(c)+(/[\/?&=#.]/.test(c)?'<wbr>':'')).join(''); return `<div class="u"><span class="sch">${esc(m[1]||'')}</span><span class="host">${brk(m[2])}</span><span class="rest">${brk(m[3])}</span></div>`; }
+  if(kind==='code'){ const ls=t.replace(/\t/g,'    ').split('\n'); const cut=ls.length>cfg.body_lines; const show=ls.slice(0,cfg.body_lines); if(cut) show[show.length-1]=show[show.length-1].replace(/\s*$/,'')+' …'; return `<div class="code">${show.map(l=>`<div>${esc(l)||' '}</div>`).join('')}</div>`; }
+  return `<div class="t">${esc(t)}</div>`;
+}
+function hintsHTML(pos,total,sticky,wrap){
+  const olderOff=!wrap&&pos>=total, newerOff=!wrap&&pos<=1, only=total<=1;
+  return `<span class="${only||olderOff?'off':''}"><kbd>V</kbd>older</span><span class="${only||newerOff?'off':''}"><kbd>Shift</kbd><kbd>V</kbd>newer</span>`+(sticky?`<span><kbd>Enter</kbd>paste</span><span><kbd>Esc</kbd>close</span>`:`<span>release to paste</span><span><kbd>Esc</kbd>cancel</span>`);
+}
+function railHTML(pos,total,wrap,cap){
+  if(total<=1) return `<i class="sel"></i>`;
+  let lo=1,hi=total; if(total>cap){ lo=Math.max(1,Math.min(pos-Math.floor(cap/2),total-cap+1)); hi=lo+cap-1; }
+  let h=''; h+= lo===1 ? (wrap?'<s>‹</s>':'<i class="stop"></i>') : '<i class="dim"></i>';
+  for(let i=lo;i<=hi;i++) h+=`<i class="${i===pos?'sel':''}"></i>`;
+  h+= hi===total ? (wrap?'<s>›</s>':'<i class="stop"></i>') : '<i class="dim"></i>';
+  return h;
+}
+function bezelEl(e,{pos,total,sticky=false,bodyh=null,cfg=STATE.cfg,wrap=cfg.wraparound}){
+  const kind=classify(e), f=cfg.font_size, dens={compact:.75,normal:1,roomy:1.25}[cfg.density]||1, u=f/4*dens;
+  const el=document.createElement('div'); el.className='bezel'+(cfg.shadow?' shadow':'')+(sticky?' sticky':'');
+  el.setAttribute('role','group'); el.setAttribute('aria-label',`${pos} of ${total}, ${kind}: ${e.text.slice(0,80).replace(/\s+/g,' ')}`);
+  el.style.cssText=`--f:${f}px;--u:${u}px;--radius:${cfg.corner_radius}px;--bw:${cfg.border_width}px;--lines:${cfg.body_lines};--wem:${cfg.width_em}`;
+  const cap=Math.floor((cfg.width_em*f-8*u)/(1.5*u)); 
+  const more=e.more||null;
+  el.innerHTML=`<div class="hd"><span class="chip">${kind}</span>${sticky?'<span class="chip st">sticky</span>':''}<span class="pos"><b>${pos}</b> of ${total}</span></div>
+  <div class="body${bodyh?' fixed':''}" ${bodyh?`style="--bodyh:${bodyh}px"`:''}>${bodyHTML(e,kind,cfg)}</div>
+  ${cfg.show_meta?`<div class="meta"><span>${metaOf(e,kind)}</span><span>${more||''}</span></div>`:''}
+  ${cfg.show_rail?`<div class="rail" aria-hidden="true">${railHTML(pos,total,wrap,cap)}</div>`:''}
+  ${cfg.show_hints?`<div class="hints">${hintsHTML(pos,total,sticky,wrap)}</div>`:''}`;
+  return el;
+}
+
+/* Mock of the schema the settings UI is generated from. `n:1` = key proposed by this design (docs/design/visual.md). */
+const SECTIONS=[
+ {id:'history',title:'History',blurb:'What is remembered and how duplicates behave.'},
+ {id:'bezel',title:'Bezel',blurb:'The popup shown while you cycle through entries.'},
+ {id:'tray',title:'Tray',blurb:'The menu behind the tray icon.'},
+ {id:'hotkey',title:'Hotkey',blurb:'Global shortcut that opens the bezel.'},
+ {id:'paste',title:'Paste',blurb:'Which key combination is sent to the app you paste into.'},
+ {id:'theme',title:'Theme',blurb:'Colours and fonts. Empty means follow the OS.'},
+ {id:'a11y',title:'Accessibility',blurb:'Contrast, motion and transparency.'},
+ {id:'settings',title:'This window',blurb:'How this window behaves.'}
+];
+const K=(path,type,title,doc,def,o={})=>({path,type,title,doc,def,...o});
+const KEYS=[
+ K('history.remember_num','int','Entries to remember','Maximum clipboard entries retained.',50,{min:1,max:500}),
+ K('history.favorites_num','int','Favorites to keep','Maximum favorite entries retained.',40,{min:1,max:200}),
+ K('history.remove_duplicates','bool','Remove duplicates','Remove a previous identical entry before recording it.',true),
+ K('history.paste_moves_to_top','bool','Pasted entry moves to newest','Move a pasted entry to the newest position.',true),
+ K('bezel.sticky','bool','Stay open until Enter or Esc','Keep the bezel open until Return or Escape.',false,{g:'Behavior'}),
+ K('bezel.wraparound','bool','Wrap around','Wrap cycling at the oldest and newest entries.',false,{g:'Behavior'}),
+ K('bezel.show_delay_ms','int','Show delay','If you release the modifiers within this time, paste the newest entry without showing the bezel. 0 always shows it.',0,{min:0,max:500,unit:'ms',n:1,g:'Behavior'}),
+ K('bezel.anchor_output','enum','Show on','Which display the bezel appears on.','focused',{choices:['focused','pointer','primary'],labels:['Focused window','Pointer','Primary'],n:1,g:'Behavior'}),
+ K('bezel.body_lines','int','Preview lines','Lines of the entry shown before it is cut with an ellipsis.',6,{min:1,max:24,n:1,g:'Content'}),
+ K('bezel.body_chars','int','Preview characters','Most characters laid out for one entry; bounds rendering time.',800,{min:50,max:5000,n:1,g:'Content'}),
+ K('bezel.tab_width','int','Tab width','Spaces a tab expands to in the preview.',4,{min:1,max:8,n:1,g:'Content'}),
+ K('bezel.code_detect','bool','Detect code','Show multi-line code in monospace without wrapping.',true,{n:1,g:'Content'}),
+ K('bezel.show_whitespace','bool','Show whitespace','Draw spaces, tabs and newlines as faint symbols in whitespace-only entries.',true,{n:1,g:'Content'}),
+ K('bezel.show_meta','bool','Show size line','Characters and lines, and how much was cut.',true,{n:1,g:'Content'}),
+ K('bezel.show_rail','bool','Show history rail','One tick per entry with your position highlighted.',true,{n:1,g:'Content'}),
+ K('bezel.show_hints','bool','Show key hints','The row of key reminders at the bottom.',true,{n:1,g:'Content'}),
+ K('bezel.width_em','int','Width','Bezel width in multiples of the font size.',30,{min:20,max:60,unit:'em',n:1,g:'Look'}),
+ K('bezel.font_size','int','Font size','Bezel font size in logical pixels. Spacing scales with it.',16,{min:8,max:64,unit:'px',g:'Look'}),
+ K('bezel.density','enum','Density','Scales every gap and padding.','normal',{choices:['compact','normal','roomy'],labels:['Compact','Normal','Roomy'],n:1,g:'Look'}),
+ K('bezel.opacity','int','Background opacity','Bezel background opacity percentage. Raised automatically if text contrast would fall below your target.',90,{min:0,max:100,unit:'%',g:'Look'}),
+ K('bezel.corner_radius','int','Corner radius','Bezel corner radius in logical pixels.',12,{min:0,max:64,unit:'px',g:'Look'}),
+ K('bezel.border_width','int','Border width','Width of the bezel outline.',1,{min:0,max:4,unit:'px',n:1,g:'Look'}),
+ K('bezel.shadow','bool','Shadow','Draw a soft shadow behind the bezel.',true,{n:1,g:'Look'}),
+ K('bezel.vertical_anchor','int','Vertical position','Where the bezel sits on the display: 0 top, 50 centre, 100 bottom.',42,{min:0,max:100,unit:'%',n:1,g:'Look'}),
+ K('bezel.fade_ms','int','Fade time','Fade in and out. Ignored when reduced motion is on.',90,{min:0,max:400,unit:'ms',n:1,g:'Look'}),
+ K('bezel.blur','bool','Blur behind','Blur what is behind the bezel where the OS provides it.',true,{n:1,g:'Look'}),
+ K('bezel.foreground','color','Text colour','Optional foreground color override; empty follows the OS theme.','',{ov:'fg',g:'Colours'}),
+ K('bezel.background','color','Background colour','Optional background color override; empty follows the OS theme.','',{ov:'bg',g:'Colours'}),
+ K('tray.display_num','int','Rows in the menu','Number of history entries listed by the tray.',10,{min:1,max:50,from:'bezel.display_num'}),
+ K('tray.display_len','int','Characters per row','Maximum characters shown in a tray row.',40,{min:1,max:500,from:'bezel.display_len'}),
+ K('tray.click_action','enum','Choosing a row','Paste into the previous app, or only copy it.','paste',{choices:['paste','copy'],labels:['Paste','Copy only'],n:1}),
+ K('tray.render','enum','Menu drawing','Use the OS menu, or draw the menu with flycut-rs so it matches the bezel.','native',{choices:['native','custom'],labels:['OS menu','flycut-rs menu'],n:1}),
+ K('tray.icon_style','enum','Icon colour','Follow the panel, or force light, dark or accent.','auto',{choices:['auto','light','dark','accent'],labels:['Auto','Light','Dark','Accent'],n:1}),
+ K('hotkey.linux','chord','Linux hotkey','Linux global hotkey shown in the Hyprland snippet.','SUPER SHIFT V'),
+ K('hotkey.macos','chord','macOS hotkey','macOS global hotkey.','CMD SHIFT V'),
+ K('hotkey.windows','chord','Windows hotkey','Windows global hotkey.','CTRL ALT V',{n:1}),
+ K('paste.default_chord','chord','Default paste','Default paste chord for applications without an override.','CTRL V'),
+ K('paste.super_v_classes','list','Apps that paste with Super+V','Window classes that use SUPER+V for paste.','wezterm,frankenterm,emacs,neomacs'),
+ K('paste.super_v_chord','chord','Super+V apps use','Paste chord used by super_v_classes.','SUPER V'),
+ K('paste.terminal_classes','list','Terminals','Window classes that use SHIFT+Insert for paste.','alacritty,ghostty,kitty,foot'),
+ K('paste.terminal_chord','chord','Terminals use','Paste chord used by terminal_classes.','SHIFT INSERT'),
+ K('theme.source','enum','Theme source','Where colours come from. Auto picks the one for this OS.','auto',{choices:['auto','omarchy','portal','macos','windows','fallback'],labels:['Auto','Omarchy','Desktop portal','macOS','Windows','Built-in'],n:1}),
+ K('theme.appearance','enum','Appearance','Force light or dark, or follow the OS.','auto',{choices:['auto','light','dark'],labels:['Auto','Light','Dark'],n:1}),
+ K('theme.bg','color','Background','Window background.','',{n:1,ov:'bg',g:'Base colours'}),
+ K('theme.fg','color','Text','Primary text.','',{n:1,ov:'fg',g:'Base colours'}),
+ K('theme.accent','color','Accent','Selection, focus and the history rail.','',{n:1,ov:'accent',g:'Base colours'}),
+ K('theme.danger','color','Danger','Errors and destructive actions.','',{n:1,ov:'danger',g:'Base colours'}),
+ K('theme.surface','color','Surface','Insets, chips and code blocks. Empty derives it from background and text.','',{n:1,ov:'surface',g:'Derived colours'}),
+ K('theme.border','color','Border','Outlines and dividers.','',{n:1,ov:'border',g:'Derived colours'}),
+ K('theme.fg_muted','color','Secondary text','Meta line, hints, labels.','',{n:1,ov:'fg_muted',g:'Derived colours'}),
+ K('theme.fg_faint','color','Faint text','Whitespace symbols and disabled items.','',{n:1,ov:'fg_faint',g:'Derived colours'}),
+ K('theme.font_ui','text','Interface font','Font family for text. Empty follows the OS.','',{n:1,g:'Fonts'}),
+ K('theme.font_mono','text','Monospace font','Font family for code. Empty follows the OS.','',{n:1,g:'Fonts'}),
+ K('theme.font_size_ui','int','Window font size','Font size of this window and the tray menu when drawn by flycut-rs.',14,{min:10,max:24,unit:'px',n:1,g:'Fonts'}),
+ K('a11y.min_contrast','int','Text contrast target','Minimum contrast ratio for main text, as N:1. 7 is WCAG AAA, 4.5 is AA.',7,{min:3,max:21,unit:':1',n:1}),
+ K('a11y.enforce_contrast','bool','Enforce contrast','Nudge colours and raise opacity until the targets hold on any background.',true,{n:1}),
+ K('a11y.high_contrast','enum','High contrast','Opaque background, full-strength text, solid borders.','auto',{choices:['auto','on','off'],labels:['Follow OS','On','Off'],n:1}),
+ K('a11y.reduce_motion','enum','Reduce motion','Turns fades off.','auto',{choices:['auto','on','off'],labels:['Follow OS','On','Off'],n:1}),
+ K('a11y.reduce_transparency','enum','Reduce transparency','Forces an opaque bezel and no blur.','auto',{choices:['auto','on','off'],labels:['Follow OS','On','Off'],n:1}),
+ K('settings.show_key_paths','bool','Show config key names','Show the key name, such as bezel.opacity, under each setting.',true,{n:1}),
+ K('settings.live_preview','bool','Live preview','Keep a bezel preview beside the settings.',true,{n:1})
+];
+
+const $=s=>document.querySelector(s);
+toolbar('settings.html',{extra:`<label><input type="checkbox" id="prop" checked> show proposed keys</label>`});
+const V={}; KEYS.forEach(k=>V[k.path]=k.def);
+let sec='bezel', q='', focusPath=null, showProp=true, toast=null, recording=null;
+$('#prop').onchange=e=>{showProp=e.target.checked;render()};
+const mod=k=>String(V[k.path])!==String(k.def);
+const visible=k=>(showProp||!k.n)&&(()=>{ if(!q) return true; const h=(k.title+' '+k.doc+' '+k.path+' '+k.path.split('.')[0]).toLowerCase(); return q.toLowerCase().split(/\s+/).every(w=>h.includes(w)); })();
+const hl=s=>{ if(!q) return esc(s); let out=esc(s); q.split(/\s+/).filter(Boolean).forEach(w=>{ out=out.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(?![^<]*>)','ig'),'<mark>$1</mark>'); }); return out; };
+function syncPrefs(){ const c=STATE.cfg, o={};
+  const m={'bezel.opacity':'opacity','bezel.corner_radius':'corner_radius','bezel.font_size':'font_size','bezel.body_lines':'body_lines','bezel.width_em':'width_em','bezel.border_width':'border_width','bezel.shadow':'shadow','bezel.show_hints':'show_hints','bezel.show_rail':'show_rail','bezel.show_meta':'show_meta','bezel.show_whitespace':'show_whitespace','bezel.density':'density','bezel.wraparound':'wraparound','bezel.sticky':'sticky','a11y.min_contrast':'min_contrast'};
+  for(const p in m) c[m[p]]=V[p]; c.high_contrast = V['a11y.high_contrast']==='on';
+  STATE.overrides={}; KEYS.filter(k=>k.ov&&V[k.path]&&/^#[0-9a-f]{6}$/i.test(V[k.path])).forEach(k=>{ if(k.path.startsWith('theme.')||!STATE.overrides[k.ov]) STATE.overrides[k.ov]=V[k.path]; });
+  if(V['a11y.enforce_contrast']===false) c.enforce=false;
+}
+const sw=(k)=>`<button class="sw" role="switch" aria-checked="${V[k.path]}" aria-label="${esc(k.title)}" data-p="${k.path}"><i></i></button>`;
+function control(k){
+  const v=V[k.path], p=k.path;
+  if(k.type==='bool') return sw(k);
+  if(k.type==='int') return `<input type="range" min="${k.min}" max="${k.max}" value="${v}" data-p="${p}" aria-label="${esc(k.title)}"><label class="num"><input type="number" min="${k.min}" max="${k.max}" value="${v}" data-p="${p}" data-num aria-label="${esc(k.title)} value">${k.unit?`<span>${k.unit}</span>`:''}</label>`;
+  if(k.type==='enum') return `<div class="segc" role="radiogroup" aria-label="${esc(k.title)}">${k.choices.map((c,i)=>`<button role="radio" aria-checked="${v===c}" data-p="${p}" data-v="${c}">${k.labels[i]}</button>`).join('')}</div>`;
+  if(k.type==='chord') return `<div class="chord" data-p="${p}">${recording===p?'<span class="rec">Press the new keys, Esc to cancel</span>':String(v).split(' ').map(x=>`<kbd>${esc(x)}</kbd>`).join('<span class="pl">+</span>')}</div><button class="ghost" data-rec="${p}">${recording===p?'Cancel':'Record'}</button>`;
+  if(k.type==='list') return `<div class="chips">${String(v).split(',').filter(Boolean).map(x=>`<span class="chipx">${esc(x)}<button aria-label="Remove ${esc(x)}" data-rm="${p}" data-x="${esc(x)}">×</button></span>`).join('')}<input type="text" placeholder="Add class, Enter" data-add="${p}" aria-label="Add to ${esc(k.title)}"></div>`;
+  if(k.type==='color'){ const T=STATE.t, tok={bg:T.bg,fg:T.fg,accent:T.accent,danger:T.danger,surface:T.surface,border:T.border,fg_muted:T.muted,fg_faint:T.faint}[k.ov]; const bad=v&&!/^#[0-9a-f]{6}$/i.test(v);
+    return `<span class="swatch" style="background:${v&&!bad?v:tok}"></span><input type="text" class="hex" value="${esc(v)}" placeholder="follows OS (${tok})" data-p="${p}" aria-label="${esc(k.title)}" ${bad?'aria-invalid="true"':''}>`; }
+  return `<input type="text" class="txt" value="${esc(v)}" placeholder="follows OS" data-p="${p}" aria-label="${esc(k.title)}">`;
+}
+function rowHTML(k,showKey){ const m=mod(k), bad=k.type==='color'&&V[k.path]&&!/^#[0-9a-f]{6}$/i.test(V[k.path]);
+  return `<div class="row${m?' mod':''}${focusPath===k.path?' foc':''}" tabindex="0" data-row="${k.path}" role="group" aria-label="${esc(k.title)}${m?', changed from default':''}">
+   <span class="dot" title="Changed from default"></span>
+   <div class="lab"><div class="ti">${hl(k.title)}${k.n?'<span class="prop">proposed</span>':''}${k.from?`<span class="prop">moved from ${k.from}</span>`:''}</div><div class="doc">${hl(k.doc)}</div>${showKey?`<code class="kp">${hl(k.path)}</code>`:''}${bad?`<div class="err" role="alert">Use a hex colour like #1a1b26, or clear the field to follow the OS.</div>`:''}</div>
+   <div class="ctl">${control(k)}</div>
+   <button class="rst" ${m?'':'disabled aria-hidden="true" tabindex="-1"'} data-reset="${k.path}" aria-label="Reset ${k.path} to ${esc(String(k.def)||'follow OS')}" title="Reset to ${esc(String(k.def)||'follow OS')}">Reset</button></div>`; }
+function render(){
+  syncPrefs(); applyTheme(); const th=STATE.t; syncPrefs();
+  const showKey=V['settings.show_key_paths'], prev=V['settings.live_preview'];
+  const matches=KEYS.filter(visible); const secCount=id=>matches.filter(k=>k.path.startsWith(id+'.')).length, secMod=id=>KEYS.filter(k=>k.path.startsWith(id+'.')&&(showProp||!k.n)&&mod(k)).length;
+  const secs=SECTIONS.filter(s=>secCount(s.id)>0); if(q){} else if(!secs.find(s=>s.id===sec)) sec=secs[0]?.id;
+  const list=q?secs:secs.filter(s=>s.id===sec);
+  let content='';
+  list.forEach(s=>{ const ks=matches.filter(k=>k.path.startsWith(s.id+'.')); let last=null; content+=`<section aria-labelledby="s-${s.id}"><h2 id="s-${s.id}">${s.title}</h2>${q?'':`<p class="blurb">${s.blurb}</p>`}`;
+    ks.forEach(k=>{ if(k.g&&k.g!==last&&!q){content+=`<h3>${k.g}</h3>`;} last=k.g; content+=rowHTML(k,showKey); }); content+='</section>'; });
+  if(!secs.length) content=`<div class="empty"><p><b>No settings match “${esc(q)}”.</b></p><p>Search by name, description or key, for example <code>opacity</code> or <code>bezel.sticky</code>.</p><button class="ghost" id="clr">Clear search</button></div>`;
+  const total=KEYS.filter(k=>showProp||!k.n).length, modTotal=KEYS.filter(k=>(showProp||!k.n)&&mod(k)).length;
+  $('#app').innerHTML=`<div class="win" style="--fui:${V['theme.font_size_ui']}px"><header class="tb"><span class="wt">flycut-rs settings</span><span class="wc">×</span></header>
+  <div class="cols${prev?' withprev':''}"><aside class="side"><div class="search"><input id="q" type="search" placeholder="Search settings   /" value="${esc(q)}" aria-label="Search settings"></div>
+   <nav aria-label="Sections">${SECTIONS.map(s=>`<button class="nv" ${secCount(s.id)?'':'hidden'} ${s.id===sec&&!q?'aria-current="true"':''} data-s="${s.id}"><span>${s.title}</span>${q?`<em>${secCount(s.id)}</em>`:(secMod(s.id)?`<em class="d" title="${secMod(s.id)} changed">${secMod(s.id)}</em>`:'')}</button>`).join('')}</nav>
+   <div class="sf"><button class="ghost wide" id="open">Open config file</button><button class="ghost wide" id="rsec" ${q?'disabled':''}>Reset this section</button><button class="ghost wide" id="rall" ${modTotal?'':'disabled'}>Reset everything…</button><div class="cnt">${modTotal} of ${total} changed</div></div></aside>
+  <main class="mainc" id="mainc">${content}</main>
+  ${prev?`<aside class="prev" aria-label="Live preview"><h2>Preview</h2><div class="pstage">${wallpaper()}<div id="pb"></div></div><div class="seg" id="pk" role="group" aria-label="Preview entry">${[['text','Text'],['url','Link'],['code','Code'],['ws','Blank']].map(([i,l],n)=>`<button data-e="${i}" aria-pressed="${PE===i}">${l}</button>`).join('')}</div><p class="cap">Drawn by the same renderer as the real bezel. Changes apply as you type.</p></aside>`:''}
+  </div>${toast?`<div class="toast" role="status">${esc(toast.msg)} <button data-undo>Undo</button></div>`:''}</div>`;
+  if(prev){ const e=SAMPLES.find(s=>s.id===PE); $('#pb').appendChild(bezelEl(e,{pos:3,total:50,sticky:V['bezel.sticky']})); $('#pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{PE=b.dataset.e;render()}); }
+  wire();
+}
+let PE='text';
+function setv(p,v,quiet){ const k=KEYS.find(x=>x.path===p); if(k.type==='int'){v=Math.max(k.min,Math.min(k.max,+v||k.min));} V[p]=v; }
+function wire(){
+  const a=$('#app');
+  const q$=$('#q'); q$.oninput=e=>{q=e.target.value;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
+  a.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sec=b.dataset.s;q='';render()});
+  a.querySelectorAll('input[type=range][data-p]').forEach(i=>i.oninput=()=>{setv(i.dataset.p,i.value);keepFocus(i.dataset.p,'input[type=range]')});
+  a.querySelectorAll('input[data-num]').forEach(i=>i.onchange=()=>{setv(i.dataset.p,i.value);keepFocus(i.dataset.p,'input[data-num]')});
+  a.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{V[b.dataset.p]=!V[b.dataset.p];keepFocus(b.dataset.p,'.sw')});
+  a.querySelectorAll('.segc button').forEach(b=>b.onclick=()=>{V[b.dataset.p]=b.dataset.v;keepFocus(b.dataset.p,'.segc button[aria-checked=true]')});
+  a.querySelectorAll('input.hex,input.txt').forEach(i=>i.oninput=()=>{V[i.dataset.p]=i.value;const pos=i.selectionStart;render();const n=a.querySelector(`input[data-p="${i.dataset.p}"]`);n.focus();n.setSelectionRange(pos,pos)});
+  a.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const p=b.dataset.reset,old=V[p];V[p]=KEYS.find(k=>k.path===p).def;toast={msg:`Reset ${p} to ${String(V[p])||'follow OS'}.`,undo:()=>{V[p]=old}};render();focusRow(p)});
+  a.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{recording=recording===b.dataset.rec?null:b.dataset.rec;render()});
+  a.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{V[b.dataset.rm]=String(V[b.dataset.rm]).split(',').filter(x=>x!==b.dataset.x).join(',');render()});
+  a.querySelectorAll('[data-add]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){V[i.dataset.add]=[...String(V[i.dataset.add]).split(',').filter(Boolean),i.value.trim()].join(',');render()}});
+  const u=a.querySelector('[data-undo]'); if(u) u.onclick=()=>{toast.undo();toast=null;render()};
+  const c=$('#clr'); if(c) c.onclick=()=>{q='';render()};
+  const rs=$('#rsec'); if(rs) rs.onclick=()=>{const ks=KEYS.filter(k=>k.path.startsWith(sec+'.'));const old=ks.map(k=>V[k.path]);ks.forEach(k=>V[k.path]=k.def);toast={msg:`Reset section ${sec}.`,undo:()=>ks.forEach((k,i)=>V[k.path]=old[i])};render()};
+  const ra=$('#rall'); if(ra) ra.onclick=()=>{ if(confirm('Reset all settings to their defaults? You can undo this right after.')){const old={...V};KEYS.forEach(k=>V[k.path]=k.def);toast={msg:'Reset all settings.',undo:()=>Object.assign(V,old)};render();} };
+  const op=$('#open'); if(op) op.onclick=()=>{toast={msg:'Would open ~/.config/flycut-rs/config.toml in your editor.',undo:()=>{}};render()};
+  a.querySelectorAll('.row').forEach(r=>{ r.onfocus=()=>{focusPath=r.dataset.row}; r.onkeydown=e=>{ if(e.target!==r) return; const p=r.dataset.row,k=KEYS.find(x=>x.path===p);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){const rows=[...a.querySelectorAll('.row')],i=rows.indexOf(r);(rows[i+(e.key==='ArrowDown'?1:-1)]||r).focus();e.preventDefault()}
+    else if(e.key===' '&&k.type==='bool'){V[p]=!V[p];keepFocus(p,'.row',1);e.preventDefault()}
+    else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&k.type==='int'){setv(p,V[p]+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1));keepFocus(p,'.row',1);e.preventDefault()}
+    else if(e.key==='Delete'||e.key==='Backspace'){const old=V[p];V[p]=k.def;toast={msg:`Reset ${p} to ${String(k.def)||'follow OS'}.`,undo:()=>{V[p]=old}};render();focusRow(p);e.preventDefault()} }; });
+  if(focusPath&&document.activeElement===document.body) {}
+}
+function keepFocus(p,sel,row){ render(); const r=document.querySelector(`[data-row="${p}"]`); if(row) r&&r.focus(); else { const el=r&&r.querySelector(sel); el&&el.focus(); } }
+function focusRow(p){ const r=document.querySelector(`[data-row="${p}"]`); r&&r.focus(); }
+document.addEventListener('keydown',e=>{ if(e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('#q').focus()} else if(e.key==='Escape'){ if(recording){recording=null;render()} else if(q&&e.target.id==='q'){q='';render();$('#q').focus()} }
+  else if(recording&&!e.target.matches('input')){ const parts=[]; if(e.ctrlKey)parts.push('CTRL'); if(e.altKey)parts.push('ALT'); if(e.shiftKey)parts.push('SHIFT'); if(e.metaKey)parts.push('SUPER'); if(!['Control','Alt','Shift','Meta'].includes(e.key)){parts.push(e.key.length===1?e.key.toUpperCase():e.key.toUpperCase()); V[recording]=parts.join(' '); recording=null; render(); e.preventDefault();} } });
+render();
+
+</script>
+</body></html>

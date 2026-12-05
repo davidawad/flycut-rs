@@ -1,0 +1,78 @@
+[package]
+name = "flycut-macos"
+version = "0.3.2"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["David Awad"]
+
+[dependencies]
+flycut-core = { path = "../core" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tracing = "0.1"
+flycut-render = { path = "../render" }
+flycut-ui = { path = "../ui" }
+objc2 = { version = "0.6", features = ["exception"] }
+block2 = "0.6"
+objc2-quick-look-thumbnailing = { version = "0.3", features = [
+    "block2",
+    "QLThumbnailGenerator",
+    "QLThumbnailGenerationRequest",
+    "objc2-core-foundation",
+    "objc2-uniform-type-identifiers",
+] }
+objc2-uniform-type-identifiers = { version = "0.3", features = ["UTType", "UTCoreTypes"] }
+objc2-app-kit = { version = "0.3", features = [
+    "NSAppearance",
+    "NSApplication",
+    "NSButton",
+    "NSColor",
+    "NSColorSpace",
+    "NSControl",
+    "NSMenu",
+    "NSMenuItem",
+    "NSPanel",
+    "NSPasteboard",
+    "NSPasteboardItem",
+    "NSResponder",
+    "NSStatusBar",
+    "NSStatusItem",
+    "NSGraphics",
+    "NSEvent",
+    "NSImage",
+    "NSImageView",
+    "NSScreen",
+    "NSWorkspace",
+    "NSRunningApplication",
+    "NSTextField",
+    "NSView",
+    "NSVisualEffectView",
+    "NSWindow",
+    "objc2-core-graphics",
+] }
+objc2-core-foundation = { version = "0.3", features = ["CFData"] }
+objc2-core-graphics = { version = "0.3", features = [
+    "CGColorSpace",
+    "CGDataProvider",
+    "CGEvent",
+    "CGEventTypes",
+    "CGImage",
+    "CGRemoteOperation",
+] }
+objc2-foundation = { version = "0.3", features = [
+    "NSArray",
+    "NSDate",
+    "NSDictionary",
+    "NSObjCRuntime",
+    "NSObject",
+    "NSURL",
+    "NSRunLoop",
+    "NSString",
+    "NSValue",
+    "NSData",
+] }
+
+# AppKit only runs on the process main thread, which libtest's harness does not use.
+[[test]]
+name = "macos_bezel"
+harness = false

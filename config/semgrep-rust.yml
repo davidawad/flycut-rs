@@ -1,0 +1,13 @@
+rules:
+  - id: rust-env-to-process-argument
+    message: Environment data reaches a process command argument; validate or constrain it before use.
+    severity: WARNING
+    languages: [rust]
+    mode: taint
+    metadata:
+      category: security
+      cwe: "CWE-78: Improper Neutralization of Special Elements used in an OS Command"
+    pattern-sources:
+      - pattern: std::env::var(...)
+    pattern-sinks:
+      - pattern: std::process::Command::new(...).arg(...)

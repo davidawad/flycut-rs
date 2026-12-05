@@ -1,0 +1,20 @@
+[Unit]
+Description=Flycut clipboard history daemon (flycut-rs)
+Documentation=https://github.com/davidawad/flycut-rs
+# Needs the Wayland/X11 session environment: start with the graphical session
+# (uwsm on Omarchy imports it), not default.target.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+# Packages install to /usr/bin. A ~/.local/bin install uses a drop-in:
+#   [Service]
+#   ExecStart=
+#   ExecStart=%h/.local/bin/flycut-rs daemon
+ExecStart=/usr/bin/flycut-rs daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
