@@ -7,6 +7,8 @@ use std::path::PathBuf;
 // The daemon drives the Linux desktop stack; elsewhere only the ctl client builds.
 #[cfg(target_os = "linux")]
 mod daemon;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod live_glue;
 #[cfg(target_os = "macos")]
 mod macos_daemon;
 
@@ -25,6 +27,20 @@ use macos_daemon::daemon;
 #[cfg(windows)]
 use windows_daemon::daemon;
 
+use flycut_core::service::CtlRequest;
+
+/// Capability context for this platform's daemon and configuration.
+pub(crate) fn service_context(
+    config: &flycut_core::config::Config,
+) -> flycut_core::registry::ServiceContext {
+    flycut_core::registry::ServiceContext::from_config(
+        config,
+        flycut_core::registry::Platform::current(),
+        // All three daemon backends expose the sequenced event log.
+        cfg!(any(target_os = "linux", target_os = "macos", windows)),
+    )
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -34,25 +50,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("ctl") => {
             let action = args.next().unwrap_or_else(|| "help".to_owned());
             let rest: Vec<String> = args.collect();
-            let reverse = rest.iter().any(|arg| arg == "--reverse" || arg == "-r");
-            let argument = rest.iter().find_map(|value| value.parse::<usize>().ok());
-            if action == "help" {
-                for action in flycut_core::action::ACTIONS {
-                    println!("{:<10} {}", action.name, action.description);
-                }
-                return Ok(());
-            }
-            let payload = if action == "capture" {
+            let registry = flycut_core::registry::Registry::builtin();
+            let request = flycut_core::service::ctl_request(registry, &action, &rest, || {
                 let mut text = String::new();
-                std::io::stdin().read_to_string(&mut text)?;
-                serde_json::json!({"text": text})
-            } else {
-                let key = rest.iter().find(|arg| !arg.starts_with('-'));
-                serde_json::json!({"index": argument, "reverse": reverse, "key": key})
-            };
-            let request = serde_json::json!({"action": action, "payload": payload});
-            let response = send_request(&request)?;
-            println!("{response}");
+                std::io::stdin().read_to_string(&mut text).map(|_| text)
+            })
+            .inspect_err(|error| {
+                let response = flycut_core::api::Response::error(None, error.clone());
+                println!("{}", serde_json::to_value(response).unwrap_or_default());
+            })?;
+            match request {
+                CtlRequest::Help(help) => println!("{help}"),
+                CtlRequest::Control(request) => println!("{}", send_request(&request)?),
+                // Print the typed result (as legacy ctl did), or the error envelope and fail.
+                CtlRequest::Api(request) => {
+                    let response = send_request(&serde_json::to_value(request)?)?;
+                    let response: flycut_core::api::Response = serde_json::from_str(&response)?;
+                    let failed = response.error.is_some();
+                    let output = if failed {
+                        serde_json::to_value(&response)?
+                    } else {
+                        response.result.unwrap_or_default()
+                    };
+                    println!("{output}");
+                    if failed {
+                        return Err(response.error.unwrap_or_default().into());
+                    }
+                }
+            }
             Ok(())
         }
         Some("--version" | "-V") => {
@@ -61,7 +86,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {
             eprintln!(
-                "usage: flycut-rs daemon | settings | ctl <action> [--reverse] [N | KEY] | mcp | --version"
+                "usage: flycut-rs daemon | settings | ctl <action> [--reverse] [N | KEY | ID] | ctl help | mcp | --version"
             );
             Ok(())
         }
@@ -107,7 +132,9 @@ fn send_request(_request: &serde_json::Value) -> Result<String, Box<dyn std::err
 }
 
 #[cfg(unix)]
-pub(crate) fn subscribe_events() -> std::sync::mpsc::Receiver<serde_json::Value> {
+pub(crate) fn subscribe_events(
+    cursor: Option<String>,
+) -> std::sync::mpsc::Receiver<serde_json::Value> {
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         use std::io::{BufRead, BufReader, Write};
@@ -115,15 +142,18 @@ pub(crate) fn subscribe_events() -> std::sync::mpsc::Receiver<serde_json::Value>
         let Ok(mut stream) = UnixStream::connect(socket_path()) else {
             return;
         };
-        let request = serde_json::json!({"version": 1, "method": "events.subscribe", "params": {}});
+        let params = cursor.map_or_else(
+            || serde_json::json!({}),
+            |cursor| serde_json::json!({"cursor": cursor}),
+        );
+        let request =
+            serde_json::json!({"version": 1, "method": "events.subscribe", "params": params});
         if writeln!(stream, "{request}").is_err() {
             return;
         }
+        // The first line is the typed subscribe reply (cursor or error); forward it too.
         let mut reader = BufReader::new(stream);
         let mut line = String::new();
-        if reader.read_line(&mut line).is_err() {
-            return;
-        }
         loop {
             line.clear();
             match reader.read_line(&mut line) {
@@ -142,7 +172,9 @@ pub(crate) fn subscribe_events() -> std::sync::mpsc::Receiver<serde_json::Value>
 }
 
 #[cfg(windows)]
-pub(crate) fn subscribe_events() -> std::sync::mpsc::Receiver<serde_json::Value> {
+pub(crate) fn subscribe_events(
+    _cursor: Option<String>,
+) -> std::sync::mpsc::Receiver<serde_json::Value> {
     windows_daemon::subscribe_events()
 }
 
@@ -261,6 +293,38 @@ pub(crate) fn persist_stats(
     Ok(())
 }
 
+/// Migrate a configuration document in memory. The file on disk is left as
+/// written; `flycut-rs ctl config-migrate` prints the migrated document.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn migrate_config(
+    raw: &serde_json::Value,
+    path: &std::path::Path,
+) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let migration = flycut_core::migrate::migrate_config(raw).map_err(|error| {
+        let fields: Vec<String> = error
+            .fields
+            .iter()
+            .map(|field| format!("{}: {}", field.path, field.message))
+            .collect();
+        format!(
+            "{}: {} ({})",
+            path.display(),
+            error.message,
+            fields.join("; ")
+        )
+    })?;
+    for change in &migration.changes {
+        tracing::info!(
+            path = change.path,
+            code = change.code,
+            from = migration.from_version,
+            to = migration.to_version,
+            "configuration migrated"
+        );
+    }
+    Ok(migration.config)
+}
+
 /// Read `config.json`; a missing file is the defaults, an unreadable one is an error.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn load_config() -> Result<flycut_core::config::Config, Box<dyn std::error::Error>> {
@@ -276,8 +340,9 @@ pub(crate) fn load_config() -> Result<flycut_core::config::Config, Box<dyn std::
         .join("Library/Application Support/flycut-rs/config.json");
     match std::fs::read(&path) {
         Ok(bytes) => {
-            let mut raw: serde_json::Value = serde_json::from_slice(&bytes)
+            let raw: serde_json::Value = serde_json::from_slice(&bytes)
                 .map_err(|error| format!("{}: {error}", path.display()))?;
+            let mut raw = migrate_config(&raw, &path)?;
             #[cfg(target_os = "linux")]
             {
                 let terminal_font = terminal_font_family();

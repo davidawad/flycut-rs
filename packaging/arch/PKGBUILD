@@ -1,6 +1,6 @@
 # Maintainer: David Awad
 pkgname=flycut-rs
-pkgver=0.3.2
+pkgver=0.4.0
 pkgrel=1
 pkgdesc='Flycut-style clipboard history daemon'
 arch=('x86_64' 'aarch64')

@@ -1,6 +1,6 @@
 [package]
 name = "flycut-core"
-version = "0.3.2"
+version = "0.4.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 authors = ["David Awad"]
@@ -13,6 +13,7 @@ serde_json = "1"
 sha2 = "0.10"
 regex = "1"
 lopdf = { version = "0.48", default-features = false }
+uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
 criterion.workspace = true

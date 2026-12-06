@@ -1,3 +1,5 @@
+config_version = 2
+
 [api.http]
 enabled = false
 bind = "127.0.0.1"
@@ -205,6 +207,7 @@ shadow = true
 show_meta = true
 show_rail = true
 show_hints = true
+show_modifier_hint = true
 show_kind_chip = true
 show_sticky_chip = true
 show_position = true
@@ -252,6 +255,9 @@ release_to_paste_p95_ms = 150
 [hooks]
 rules = []
 
+[providers]
+external = []
+
 [plugins.pdf_unlock]
 enabled = false
 passwords = []
@@ -291,3 +297,26 @@ copy_pipeline = []
 paste_pipeline = []
 bezel_key = ""
 custom = []
+
+[modifiers]
+enabled = false
+release_policy = "paste"
+
+[[modifiers.slots]]
+id = "format"
+key = "shift"
+mode = "exclusive"
+selection_policy = "reset"
+allow_chord_modifier = true
+
+[[modifiers.items]]
+id = "code.pretty"
+enabled = true
+slot = "format"
+
+[[modifiers.items]]
+id = "url.complete_scheme"
+enabled = true
+slot = "format"
+
+[packs]

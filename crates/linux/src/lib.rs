@@ -21,6 +21,37 @@ pub mod theme_watch;
 pub mod tray;
 pub mod wayland_loop;
 
+/// A raw keyboard report forwarded to live modifier tracking while the bezel
+/// is mapped. Codes are evdev codes; masks use the core XKB modifier bits.
+/// [`flycut_core::input::DepressedKeys`] interprets them.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum KeyReport {
+    /// The bezel gained keyboard focus with these keys down.
+    Enter {
+        /// Evdev codes held at focus time.
+        keys: Vec<u32>,
+    },
+    /// A key press or release.
+    Key {
+        /// Evdev code.
+        code: u32,
+        /// Pressed or released.
+        pressed: bool,
+        /// Native event time in milliseconds (wraps).
+        time: u32,
+    },
+    /// Depressed modifier mask (`wl_keyboard.modifiers`, X11 event state).
+    Modifiers {
+        /// Depressed modifiers.
+        depressed: u32,
+    },
+    /// Key transitions are no longer visible (focus left, grab failed).
+    Lost {
+        /// Why.
+        reason: &'static str,
+    },
+}
+
 /// Preferred clipboard protocol order for wlroots compositors.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ClipboardProtocol {

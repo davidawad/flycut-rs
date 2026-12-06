@@ -2,6 +2,308 @@
 
 use crate::file_store::RepresentationEntry;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// Stable opaque identity for a captured history entry.
+#[derive(Clone, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct EntryId(String);
+
+impl EntryId {
+    /// Generate a globally unique opaque entry identity.
+    #[must_use]
+    pub fn new() -> Self {
+        Self(uuid::Uuid::new_v4().to_string())
+    }
+
+    /// Borrow the serialized identifier.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Default for EntryId {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Provider and version that produced a metadata claim.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct ClaimProvider {
+    /// Stable provider identifier.
+    pub id: String,
+    /// Provider version used for this observation.
+    pub version: String,
+}
+
+/// Lifecycle state of a metadata observation.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaimStatus {
+    /// Observation matches the current entry revision.
+    Current,
+    /// Observation belongs to an earlier revision.
+    Stale,
+    /// Provider output failed schema or policy validation.
+    Rejected,
+    /// Provider failed before producing a claim.
+    Failed,
+}
+
+/// A typed metadata claim associated with an entry revision.
+#[derive(Clone, Debug, Serialize)]
+pub struct MetadataClaim {
+    /// Registered schema key, or an unknown key retained opaquely.
+    pub key: String,
+    /// JSON value governed by the registered key schema when known.
+    pub value: Value,
+    /// Optional provider confidence in the closed interval 0..=1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence: Option<f64>,
+    /// Provider provenance.
+    pub provider: ClaimProvider,
+    /// UTC Unix observation time in milliseconds.
+    pub observed_at_ms: u64,
+    /// Claim state.
+    pub status: ClaimStatus,
+}
+
+impl PartialEq for MetadataClaim {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key
+            && self.value == other.value
+            && self.confidence.map(f64::to_bits) == other.confidence.map(f64::to_bits)
+            && self.provider == other.provider
+            && self.observed_at_ms == other.observed_at_ms
+            && self.status == other.status
+    }
+}
+
+impl Eq for MetadataClaim {}
+
+impl<'de> Deserialize<'de> for MetadataClaim {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        struct WireClaim {
+            key: String,
+            value: Value,
+            #[serde(default)]
+            confidence: Option<f64>,
+            provider: ClaimProvider,
+            observed_at_ms: u64,
+            status: ClaimStatus,
+        }
+        let wire = WireClaim::deserialize(deserializer)?;
+        let claim = Self {
+            key: wire.key,
+            value: wire.value,
+            confidence: wire.confidence,
+            provider: wire.provider,
+            observed_at_ms: wire.observed_at_ms,
+            status: wire.status,
+        };
+        validate_claim(&claim).map_err(serde::de::Error::custom)?;
+        Ok(claim)
+    }
+}
+
+/// Diagnostic from a metadata provider that did not produce a claim.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct MetadataDiagnostic {
+    /// Provider that reported the diagnostic.
+    pub provider: ClaimProvider,
+    /// Stable diagnostic code.
+    pub code: String,
+    /// Human-readable diagnostic detail.
+    pub message: String,
+}
+
+/// Metadata envelope attached to an entry revision.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+pub struct EntryMetadata {
+    /// Current and historical claims, including unknown keys.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub claims: Vec<MetadataClaim>,
+    /// Provider failures and other non-claim diagnostics.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<MetadataDiagnostic>,
+    /// Ephemeral modifier state for bezel rendering; never persisted or exposed as metadata.
+    #[serde(skip)]
+    pub active_modifiers: Vec<String>,
+}
+
+/// JSON value class accepted by a claim schema.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ClaimValueType {
+    /// JSON object.
+    Object,
+    /// JSON string.
+    String,
+    /// JSON number.
+    Number,
+    /// JSON boolean.
+    Boolean,
+    /// JSON array.
+    Array,
+}
+
+/// Schema descriptor for a known claim key.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ClaimSchema {
+    /// Stable claim key.
+    pub key: &'static str,
+    /// Required top-level JSON value class.
+    pub value_type: ClaimValueType,
+    /// Required object fields (empty for non-object claims).
+    pub required_fields: &'static [&'static str],
+}
+
+const CLAIM_SCHEMAS: &[ClaimSchema] = &[
+    ClaimSchema {
+        key: "source.app",
+        value_type: ClaimValueType::Object,
+        required_fields: &["platform"],
+    },
+    ClaimSchema {
+        key: "source.window",
+        value_type: ClaimValueType::Object,
+        required_fields: &[],
+    },
+    ClaimSchema {
+        key: "capture.time",
+        value_type: ClaimValueType::Object,
+        required_fields: &["utc_ms"],
+    },
+    ClaimSchema {
+        key: "content.size",
+        value_type: ClaimValueType::Object,
+        required_fields: &["byte_count"],
+    },
+    ClaimSchema {
+        key: "content.code",
+        value_type: ClaimValueType::Object,
+        required_fields: &["language"],
+    },
+    ClaimSchema {
+        key: "content.url",
+        value_type: ClaimValueType::Object,
+        required_fields: &["canonical"],
+    },
+    ClaimSchema {
+        key: "content.citation",
+        value_type: ClaimValueType::Object,
+        required_fields: &[],
+    },
+    ClaimSchema {
+        key: "content.ticker",
+        value_type: ClaimValueType::Object,
+        required_fields: &["symbol"],
+    },
+    ClaimSchema {
+        key: "content.prose",
+        value_type: ClaimValueType::Object,
+        required_fields: &["language"],
+    },
+    ClaimSchema {
+        key: "content.path",
+        value_type: ClaimValueType::Object,
+        required_fields: &["normalized"],
+    },
+    ClaimSchema {
+        key: "content.email",
+        value_type: ClaimValueType::Object,
+        required_fields: &["address"],
+    },
+    ClaimSchema {
+        key: "content.color",
+        value_type: ClaimValueType::Object,
+        required_fields: &["color_space"],
+    },
+    ClaimSchema {
+        key: "content.number",
+        value_type: ClaimValueType::Object,
+        required_fields: &["value"],
+    },
+    ClaimSchema {
+        key: "content.json",
+        value_type: ClaimValueType::Object,
+        required_fields: &["parse_status"],
+    },
+    ClaimSchema {
+        key: "content.csv",
+        value_type: ClaimValueType::Object,
+        required_fields: &["parse_status"],
+    },
+];
+
+/// Return the schema for a built-in claim key.
+#[must_use]
+pub fn claim_schema(key: &str) -> Option<&'static ClaimSchema> {
+    CLAIM_SCHEMAS.iter().find(|schema| schema.key == key)
+}
+
+/// Validate a claim's confidence and known-key payload. Unknown keys are accepted and retained.
+pub fn validate_claim(claim: &MetadataClaim) -> Result<(), String> {
+    if claim
+        .confidence
+        .is_some_and(|value| !value.is_finite() || !(0.0..=1.0).contains(&value))
+    {
+        return Err("confidence must be between 0 and 1".into());
+    }
+    let Some(schema) = claim_schema(&claim.key) else {
+        return Ok(());
+    };
+    let valid_type = match schema.value_type {
+        ClaimValueType::Object => claim.value.is_object(),
+        ClaimValueType::String => claim.value.is_string(),
+        ClaimValueType::Number => claim.value.is_number(),
+        ClaimValueType::Boolean => claim.value.is_boolean(),
+        ClaimValueType::Array => claim.value.is_array(),
+    };
+    if !valid_type {
+        return Err(format!(
+            "{} requires a {:?} value",
+            schema.key, schema.value_type
+        ));
+    }
+    if let Some(object) = claim.value.as_object() {
+        for field in schema.required_fields {
+            let Some(value) = object.get(*field) else {
+                return Err(format!("{} requires field {field}", schema.key));
+            };
+            let field_is_valid = match (*field, schema.key) {
+                ("utc_ms" | "byte_count" | "character_count", _) => value.is_u64(),
+                (
+                    "canonical" | "language" | "symbol" | "normalized" | "address" | "color_space"
+                    | "parse_status" | "platform",
+                    _,
+                ) => value.is_string(),
+                ("value", "content.number") => value.is_number() || value.is_string(),
+                _ => true,
+            };
+            if !field_is_valid {
+                return Err(format!(
+                    "{}.{} has an invalid value type",
+                    schema.key, field
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn stale_claims(metadata: &mut EntryMetadata) {
+    for claim in &mut metadata.claims {
+        if claim.status == ClaimStatus::Current {
+            claim.status = ClaimStatus::Stale;
+        }
+    }
+}
 
 /// Image metadata stored in history. Image bytes live in the content-addressed image store.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -40,6 +342,15 @@ pub struct FileEntry {
 /// One clipboard item.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Entry {
+    /// Stable identity independent of history position and favorite state.
+    #[serde(default)]
+    pub id: EntryId,
+    /// Monotonically increasing content revision.
+    #[serde(default = "initial_revision")]
+    pub revision: u64,
+    /// Typed claims and provider diagnostics for this entry.
+    #[serde(default)]
+    pub metadata: EntryMetadata,
     /// Clipboard content.
     pub text: String,
     /// Unix time in milliseconds when first captured.
@@ -55,6 +366,10 @@ pub struct Entry {
     /// Opaque original clipboard representations such as HTML or RTF.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub representations: Vec<RepresentationEntry>,
+}
+
+fn initial_revision() -> u64 {
+    1
 }
 
 /// Ordered clipboard history, newest first.
@@ -78,6 +393,11 @@ impl History {
         &self.entries
     }
 
+    /// Find a mutable entry by stable identity.
+    pub fn entry_mut(&mut self, id: &EntryId) -> Option<&mut Entry> {
+        self.entries.iter_mut().find(|entry| &entry.id == id)
+    }
+
     /// Attach a stored original representation to an existing clipboard entry.
     pub fn attach_representation(
         &mut self,
@@ -87,10 +407,14 @@ impl History {
         let Some(entry) = self.entries.get_mut(index) else {
             return false;
         };
+        if entry.representations.contains(&representation) {
+            return true;
+        }
         entry
             .representations
             .retain(|stored| stored.mime != representation.mime);
         entry.representations.push(representation);
+        entry.bump_revision();
         true
     }
 
@@ -119,6 +443,9 @@ impl History {
         self.entries.insert(
             0,
             Entry {
+                id: EntryId::new(),
+                revision: 1,
+                metadata: EntryMetadata::default(),
                 text,
                 captured_at_ms,
                 favorite: false,
@@ -128,6 +455,9 @@ impl History {
             },
         );
         self.entries.truncate(limit);
+        if let Some(entry) = self.entries.first_mut() {
+            crate::providers::enrich_entry(entry, None, None);
+        }
         true
     }
 
@@ -170,6 +500,9 @@ impl History {
         self.entries.insert(
             0,
             Entry {
+                id: EntryId::new(),
+                revision: 1,
+                metadata: EntryMetadata::default(),
                 text,
                 captured_at_ms,
                 favorite: false,
@@ -209,6 +542,9 @@ impl History {
         self.entries.insert(
             0,
             Entry {
+                id: EntryId::new(),
+                revision: 1,
+                metadata: EntryMetadata::default(),
                 text: file.name.clone(),
                 captured_at_ms,
                 favorite: false,
@@ -254,5 +590,44 @@ impl History {
         } else {
             false
         }
+    }
+}
+
+impl Entry {
+    /// Replace captured text and advance its content revision, staling prior claims.
+    pub fn replace_text(&mut self, text: String) {
+        if self.text != text {
+            self.text = text;
+            self.bump_revision();
+        }
+    }
+
+    fn bump_revision(&mut self) {
+        self.revision = self.revision.saturating_add(1);
+        stale_claims(&mut self.metadata);
+    }
+
+    /// Record a provider failure without changing the usable clipboard entry.
+    pub fn record_provider_failure(
+        &mut self,
+        provider: ClaimProvider,
+        code: String,
+        message: String,
+    ) {
+        self.metadata.diagnostics.push(MetadataDiagnostic {
+            provider,
+            code,
+            message,
+        });
+    }
+
+    /// Add a schema-checked claim, preserving any existing claim with the same key/provider.
+    pub fn add_claim(&mut self, claim: MetadataClaim) -> Result<(), String> {
+        validate_claim(&claim)?;
+        self.metadata
+            .claims
+            .retain(|existing| existing.key != claim.key || existing.provider != claim.provider);
+        self.metadata.claims.push(claim);
+        Ok(())
     }
 }

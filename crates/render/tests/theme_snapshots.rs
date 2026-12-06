@@ -1,6 +1,6 @@
 use flycut_core::{
     config::{Config, ElementStyleConfig, KindStyleConfig},
-    history::{Entry, ImageEntry},
+    history::{ClaimProvider, ClaimStatus, Entry, ImageEntry, MetadataClaim},
 };
 use flycut_render::{
     compose_thumbnail_grid, render_entry, BezelRenderer, BezelView, EntryRender, Pixmap,
@@ -27,6 +27,9 @@ fn theme_snapshot(
 fn configured_bezel_labels_change_rendered_output() {
     let theme = theme_snapshot(Appearance::Dark, "#202020", "#f5f5f5", "#80cbc4");
     let entries = [Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: "config-driven labels".into(),
         captured_at_ms: 0,
         favorite: false,
@@ -62,9 +65,117 @@ fn configured_bezel_labels_change_rendered_output() {
 }
 
 #[test]
+fn bezel_metadata_row_shows_resolved_subtype() {
+    let theme = theme_snapshot(Appearance::Dark, "#202020", "#f5f5f5", "#80cbc4");
+    let entry = Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
+        text: "fn main() {}".into(),
+        captured_at_ms: 0,
+        favorite: false,
+        image: None,
+        file: None,
+        representations: Vec::new(),
+    };
+    let mut classified = entry.clone();
+    classified
+        .add_claim(MetadataClaim {
+            key: "content.code".into(),
+            value: serde_json::json!({"language":"rust"}),
+            confidence: Some(0.93),
+            provider: ClaimProvider {
+                id: "builtin.classifier".into(),
+                version: "1".into(),
+            },
+            observed_at_ms: 1,
+            status: ClaimStatus::Current,
+        })
+        .unwrap();
+    let config = Config::default();
+    let resolved = resolve(&theme, &config);
+    let mut renderer = BezelRenderer::new_embedded();
+    let render = |renderer: &mut BezelRenderer, entries: &[Entry]| {
+        let view = BezelView {
+            entries,
+            selected: 0,
+            sticky: false,
+            min_body_lines: 0,
+            wraparound: false,
+        };
+        renderer
+            .render((800, 600), 1, &view, &resolved, &config)
+            .expect("bezel renders")
+    };
+    let plain = render(&mut renderer, &[entry]);
+    let typed = render(&mut renderer, &[classified]);
+    assert_ne!(plain.pixmap.data(), typed.pixmap.data());
+}
+
+#[test]
+fn modifier_hints_show_discovery_and_ephemeral_active_state() {
+    let theme = theme_snapshot(Appearance::Dark, "#202020", "#f5f5f5", "#80cbc4");
+    let entry = Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
+        text: "a plain clip".into(),
+        captured_at_ms: 0,
+        favorite: false,
+        image: None,
+        file: None,
+        representations: Vec::new(),
+    };
+    let mut config = Config::default();
+    let resolved = resolve(&theme, &config);
+    let view = BezelView {
+        entries: std::slice::from_ref(&entry),
+        selected: 0,
+        sticky: false,
+        min_body_lines: 0,
+        wraparound: false,
+    };
+    let mut renderer = BezelRenderer::new_embedded();
+    let discovery = renderer
+        .render((800, 600), 1, &view, &resolved, &config)
+        .expect("discovery hint renders");
+    config.bezel.show_modifier_hint = false;
+    let hidden = renderer
+        .render((800, 600), 1, &view, &resolved, &config)
+        .expect("hidden hint renders");
+    assert!(discovery.pixmap.data() != hidden.pixmap.data());
+
+    config.bezel.show_modifier_hint = true;
+    config.modifiers.enabled = true;
+    let inactive = renderer
+        .render((800, 600), 1, &view, &resolved, &config)
+        .expect("inactive state renders");
+    let mut active_entry = entry.clone();
+    active_entry
+        .metadata
+        .active_modifiers
+        .push("code.pretty".into());
+    assert!(serde_json::to_value(&active_entry.metadata)
+        .expect("metadata serializes")
+        .get("active_modifiers")
+        .is_none());
+    let active_view = BezelView {
+        entries: std::slice::from_ref(&active_entry),
+        ..view
+    };
+    let active = renderer
+        .render((800, 600), 1, &active_view, &resolved, &config)
+        .expect("active state renders");
+    assert!(inactive.pixmap.data() != active.pixmap.data());
+}
+
+#[test]
 fn element_and_per_kind_styles_change_rendered_output() {
     let theme = theme_snapshot(Appearance::Dark, "#202020", "#f5f5f5", "#80cbc4");
     let entries = [Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: "styled code body".into(),
         captured_at_ms: 0,
         favorite: false,
@@ -122,6 +233,9 @@ fn shared_renderer_snapshots_an_image_entry_preview() {
         thumbnail_png: thumbnail.encode_png().expect("thumbnail PNG"),
     };
     let entries = [Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: String::new(),
         captured_at_ms: 0,
         favorite: false,
@@ -231,6 +345,9 @@ fn shared_renderer_matches_the_supported_theme_snapshots() {
         ),
     ];
     let entries = [Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: "https://example.com/a/shared-renderer-preview\nA themed clipboard entry".to_owned(),
         captured_at_ms: 0,
         favorite: false,
@@ -267,6 +384,9 @@ fn shared_renderer_matches_the_supported_theme_snapshots() {
 #[test]
 fn shared_renderer_snapshots_a_heavily_configured_bezel() {
     let entries = [Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: "A deliberately styled entry\nwith a second line".to_owned(),
         captured_at_ms: 0,
         favorite: false,
@@ -326,6 +446,9 @@ fn shared_renderer_snapshots_a_heavily_configured_bezel() {
 fn shared_renderer_snapshots_non_default_geometry_config() {
     let theme = theme_snapshot(Appearance::Dark, "#1a1b26", "#a9b1d6", "#7aa2f7");
     let entries = [Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: "A non-default configurable bezel geometry".to_owned(),
         captured_at_ms: 0,
         favorite: false,

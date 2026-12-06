@@ -21,6 +21,9 @@ fn render_frame(c: &mut Criterion) {
     );
     let entries: Vec<Entry> = (0_u64..10)
         .map(|index| Entry {
+            id: Default::default(),
+            revision: 1,
+            metadata: Default::default(),
             text: format!("clipboard item {index}: selected frame text"),
             captured_at_ms: index,
             favorite: false,

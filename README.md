@@ -148,6 +148,8 @@ Clipboard transforms are configured under `transforms`. The built-ins are `lower
 
 The opt-in versioned control socket, localhost HTTP/WebSocket API, and MCP tools are documented in [docs/api.md](docs/api.md).
 
+The planned typed metadata, live paste modifiers, registry-driven agent API, and built-in plugin packs are specified in [docs/design/system.md](docs/design/system.md), [docs/design/metadata.md](docs/design/metadata.md), [docs/design/modifiers.md](docs/design/modifiers.md), [docs/design/plugin-packs.md](docs/design/plugin-packs.md), and sequenced in [docs/design/plan.md](docs/design/plan.md).
+
 Run `flycut-rs settings` to open the separate, schema-generated settings window. Its Statistics tab reads local aggregate usage from the daemon and can export or reset it. Collection is opt-in with `stats.enabled = true`; see [docs/design/settings.md](docs/design/settings.md).
 
 ## Workspace

@@ -1578,7 +1578,7 @@ checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
 
 [[package]]
 name = "flycut-core"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "criterion",
@@ -1588,11 +1588,12 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
 name = "flycut-linux"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "criterion",
  "flycut-core",
@@ -1618,7 +1619,7 @@ dependencies = [
 
 [[package]]
 name = "flycut-macos"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "block2 0.6.2",
  "flycut-core",
@@ -1636,7 +1637,7 @@ dependencies = [
 
 [[package]]
 name = "flycut-render"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "cosmic-text",
  "flycut-core",
@@ -1644,12 +1645,13 @@ dependencies = [
  "fontdb",
  "image",
  "insta",
+ "serde_json",
  "tiny-skia",
 ]
 
 [[package]]
 name = "flycut-rs"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -1678,14 +1680,14 @@ dependencies = [
 
 [[package]]
 name = "flycut-ui"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "flycut-core",
 ]
 
 [[package]]
 name = "flycut-windows"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "flycut-core",
  "flycut-render",
@@ -1695,7 +1697,7 @@ dependencies = [
 
 [[package]]
 name = "flycut-x11"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "flycut-core",
  "flycut-linux",

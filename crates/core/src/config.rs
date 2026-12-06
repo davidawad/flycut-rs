@@ -35,6 +35,8 @@ pub enum Kind {
     },
     /// Ordered array of structured values.
     List,
+    /// Object of named structured values.
+    Object,
     /// Array of strings.
     StringList,
     /// Integer without a configured bound.
@@ -49,6 +51,11 @@ pub enum Kind {
 
 /// All tunable configuration keys.
 pub const KEYS: &[Key] = &[
+    Key {
+        path: "config_version",
+        kind: Kind::Int { min: 1, max: CONFIG_VERSION as u64 },
+        doc: "Configuration document version; older documents are migrated on load.",
+    },
     Key {
         path: "linux.backend",
         kind: Kind::Text,
@@ -175,22 +182,22 @@ pub const KEYS: &[Key] = &[
     Key { path: "colors.rail_active", kind: Kind::Text, doc: "Active rail tick color override, or theme to inherit." },
     Key { path: "colors.rail_inactive", kind: Kind::Text, doc: "Inactive rail tick color override, or theme to inherit." },
     Key { path: "fonts.chip.family", kind: Kind::Text, doc: "Chip font family, or theme to inherit." },
-    Key { path: "fonts.chip.size", kind: Kind::Int { min: 6, max: 128 }, doc: "Chip font size in logical pixels." },
+    Key { path: "fonts.chip.size", kind: Kind::Int { min: 0, max: 128 }, doc: "Chip font size in logical pixels; 0 follows the base element size." },
     Key { path: "fonts.chip.weight", kind: Kind::Text, doc: "Chip font weight." },
     Key { path: "fonts.body.family", kind: Kind::Text, doc: "Body font family, or theme to inherit." },
-    Key { path: "fonts.body.size", kind: Kind::Int { min: 6, max: 128 }, doc: "Body font size in logical pixels." },
+    Key { path: "fonts.body.size", kind: Kind::Int { min: 0, max: 128 }, doc: "Body font size in logical pixels; 0 follows the base element size." },
     Key { path: "fonts.body.weight", kind: Kind::Text, doc: "Body font weight." },
     Key { path: "fonts.meta.family", kind: Kind::Text, doc: "Meta font family, or theme to inherit." },
-    Key { path: "fonts.meta.size", kind: Kind::Int { min: 6, max: 128 }, doc: "Meta font size in logical pixels." },
+    Key { path: "fonts.meta.size", kind: Kind::Int { min: 0, max: 128 }, doc: "Meta font size in logical pixels; 0 follows the base element size." },
     Key { path: "fonts.meta.weight", kind: Kind::Text, doc: "Meta font weight." },
     Key { path: "fonts.counter.family", kind: Kind::Text, doc: "Counter font family, or theme to inherit." },
-    Key { path: "fonts.counter.size", kind: Kind::Int { min: 6, max: 128 }, doc: "Counter font size in logical pixels." },
+    Key { path: "fonts.counter.size", kind: Kind::Int { min: 0, max: 128 }, doc: "Counter font size in logical pixels; 0 follows the base element size." },
     Key { path: "fonts.counter.weight", kind: Kind::Text, doc: "Counter font weight." },
     Key { path: "fonts.hints.family", kind: Kind::Text, doc: "Hint font family, or theme to inherit." },
-    Key { path: "fonts.hints.size", kind: Kind::Int { min: 6, max: 128 }, doc: "Hint font size in logical pixels." },
+    Key { path: "fonts.hints.size", kind: Kind::Int { min: 0, max: 128 }, doc: "Hint font size in logical pixels; 0 follows the base element size." },
     Key { path: "fonts.hints.weight", kind: Kind::Text, doc: "Hint font weight." },
     Key { path: "fonts.keycaps.family", kind: Kind::Text, doc: "Keycap font family, or theme to inherit." },
-    Key { path: "fonts.keycaps.size", kind: Kind::Int { min: 6, max: 128 }, doc: "Keycap font size in logical pixels." },
+    Key { path: "fonts.keycaps.size", kind: Kind::Int { min: 0, max: 128 }, doc: "Keycap font size in logical pixels; 0 follows the base element size." },
     Key { path: "fonts.keycaps.weight", kind: Kind::Text, doc: "Keycap font weight." },
     Key { path: "position.anchor", kind: Kind::Choice { variants: &["center", "top", "bottom", "cursor"] }, doc: "Surface anchor: center, top, bottom, or cursor." },
     Key { path: "position.x_offset", kind: Kind::Int { min: 0, max: 8192 }, doc: "Horizontal position offset in logical pixels." },
@@ -209,7 +216,7 @@ pub const KEYS: &[Key] = &[
     Key { path: "ui.keys.cancel", kind: Kind::Text, doc: "Bezel binding that cancels the selection." },
     Key { path: "ui.keys.favorite", kind: Kind::Text, doc: "Bezel binding that toggles favorite state." },
     Key { path: "ui.hints", kind: Kind::List, doc: "Ordered bezel footer hints, referencing key actions or literal keycaps." },
-    Key { path: "ui.labels", kind: Kind::List, doc: "User-facing text and format strings displayed in the bezel." },
+    Key { path: "ui.labels", kind: Kind::Object, doc: "User-facing text and format strings displayed in the bezel." },
     Key { path: "bezel.show_kind_chip", kind: Kind::Bool, doc: "Show the selected entry kind chip." },
     Key { path: "bezel.show_sticky_chip", kind: Kind::Bool, doc: "Show the sticky mode chip." },
     Key { path: "bezel.show_position", kind: Kind::Bool, doc: "Show the selected position in history." },
@@ -276,6 +283,33 @@ pub const KEYS: &[Key] = &[
     Key { path: "hooks.rules[].source_app", kind: Kind::OptionalText, doc: "Optional source application substring." },
     Key { path: "hooks.rules[].window_class", kind: Kind::OptionalText, doc: "Optional source window class substring." },
     Key { path: "hooks.rules[].secret_hint", kind: Kind::OptionalBool, doc: "Optional secret hint filter." },
+    Key { path: "providers.external", kind: Kind::List, doc: "Configured external metadata providers, disabled by default." },
+    Key { path: "providers.external[].id", kind: Kind::Text, doc: "Stable identifier used in metadata claim provenance." },
+    Key { path: "providers.external[].version", kind: Kind::Text, doc: "Provider version used to invalidate cached claims." },
+    Key { path: "providers.external[].command", kind: Kind::Text, doc: "Executable path or command name, invoked without a shell." },
+    Key { path: "providers.external[].args", kind: Kind::StringList, doc: "Arguments passed to the executable." },
+    Key { path: "providers.external[].claim_keys", kind: Kind::StringList, doc: "Claim keys the provider may produce and receives in its request." },
+    Key { path: "providers.external[].input_bytes", kind: Kind::Int { min: 1, max: 16_777_216 }, doc: "Maximum serialized provider input size in bytes." },
+    Key { path: "providers.external[].output_bytes", kind: Kind::Int { min: 1, max: 16_777_216 }, doc: "Maximum serialized provider output size in bytes." },
+    Key { path: "providers.external[].timeout_ms", kind: Kind::Int { min: 1, max: 600_000 }, doc: "Maximum provider runtime in milliseconds." },
+    Key { path: "providers.external[].enabled", kind: Kind::Bool, doc: "Allow this external metadata provider to run." },
+    Key { path: "modifiers.enabled", kind: Kind::Bool, doc: "Offer live paste modifiers while the bezel chord is held (platform input arrives per backend)." },
+    Key { path: "modifiers.release_policy", kind: Kind::Choice { variants: &["paste", "cancel"] }, doc: "What releasing the activation chord does during a modifier session." },
+    Key { path: "modifiers.slots", kind: Kind::List, doc: "Modifier slots, each toggled by one configured key while the chord is held." },
+    Key { path: "modifiers.slots[].id", kind: Kind::Text, doc: "Stable slot identifier referenced by modifier items." },
+    Key { path: "modifiers.slots[].key", kind: Kind::Text, doc: "Modifier key that toggles this slot: shift, ctrl, alt, super, or a left_/right_ variant." },
+    Key { path: "modifiers.slots[].mode", kind: Kind::Choice { variants: &["exclusive", "multi"] }, doc: "Exclusive cycles one modifier at a time; multi toggles every available modifier together." },
+    Key { path: "modifiers.slots[].selection_policy", kind: Kind::Choice { variants: &["reset", "carry"] }, doc: "Whether slot choices reset or carry over when the selected entry changes." },
+    Key { path: "modifiers.slots[].allow_chord_modifier", kind: Kind::Bool, doc: "Allow a key that is part of the activation chord; it toggles on an in-session release/re-press edge." },
+    Key { path: "modifiers.items", kind: Kind::List, doc: "Enabled modifiers and the slot each one occupies." },
+    Key { path: "modifiers.items[].id", kind: Kind::Text, doc: "Registered modifier ID without the modifier. prefix, such as code.pretty." },
+    Key { path: "modifiers.items[].enabled", kind: Kind::Bool, doc: "Offer this modifier." },
+    Key { path: "modifiers.items[].slot", kind: Kind::Text, doc: "Slot ID that toggles this modifier." },
+    Key { path: "modifiers.items[].when_kind", kind: Kind::StringList, doc: "Entry kinds the modifier applies to; empty uses the registered default." },
+    Key { path: "modifiers.items[].when_subtype", kind: Kind::StringList, doc: "Resolved subtypes the modifier applies to; empty uses the registered default." },
+    Key { path: "modifiers.items[].when_metadata", kind: Kind::StringList, doc: "Metadata predicates (claim key or claim key.field) that must hold; empty uses the registered default." },
+    Key { path: "modifiers.items[].pipeline", kind: Kind::StringList, doc: "Ordered transform references; empty uses the registered default pipeline." },
+    Key { path: "modifiers.items[].required", kind: Kind::Bool, doc: "Block paste when this modifier fails instead of keeping the unmodified preview." },
     Key { path: "transforms.enabled", kind: Kind::Bool, doc: "Enable clipboard transforms." },
     Key { path: "transforms.pipeline_on_copy", kind: Kind::Bool, doc: "Apply configured transform pipeline to captured entries." },
     Key { path: "transforms.pipeline_on_paste", kind: Kind::Bool, doc: "Apply configured transform pipeline before pasting entries." },
@@ -394,6 +428,7 @@ pub const KEYS: &[Key] = &[
         kind: Kind::Bool,
         doc: "Show the key hint row.",
     },
+    Key { path: "bezel.show_modifier_hint", kind: Kind::Bool, doc: "Show modifier availability and discovery hints in the bezel." },
     Key {
         path: "bezel.foreground",
         kind: Kind::Text,
@@ -657,10 +692,29 @@ pub const KEYS: &[Key] = &[
     Key { path: "bezel.elements.keycaps.border", kind: Kind::OptionalInteger, doc: "Keycaps border override." },
 ];
 
+/// Configuration document version written by this build.
+///
+/// A document without `config_version` is version 1; see
+/// [`crate::migrate::migrate_config`].
+pub const CONFIG_VERSION: u32 = 2;
+
+/// Version stamp of a configuration document; defaults to [`CONFIG_VERSION`].
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct ConfigVersion(pub u32);
+
+impl Default for ConfigVersion {
+    fn default() -> Self {
+        Self(CONFIG_VERSION)
+    }
+}
+
 /// Application settings. Defaults are the Flycut preferences in the application.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Config {
+    /// Configuration document version.
+    pub config_version: ConfigVersion,
     /// Optional public API listener settings.
     pub api: ApiConfig,
     /// Model Context Protocol server settings.
@@ -707,10 +761,32 @@ pub struct Config {
     pub performance: PerformanceConfig,
     /// User configured clipboard hooks.
     pub hooks: HooksConfig,
+    /// External metadata providers run after text capture.
+    pub providers: ProvidersConfig,
     /// Built-in in-process clipboard plugins.
     pub plugins: PluginsConfig,
     /// Built-in and user-defined clipboard transforms.
     pub transforms: TransformsConfig,
+    /// Live paste modifier slots and items.
+    pub modifiers: ModifiersConfig,
+    /// Declarative plugin packs keyed by pack ID (`engineering`, `law`, `finance`, `cleanup`).
+    pub packs: BTreeMap<String, PackConfig>,
+}
+
+/// Enablement, member opt-outs, and settings for one declarative plugin pack.
+///
+/// The schema for this section is generated from the pack manifests in
+/// [`crate::packs`]; unknown packs, members, and settings are rejected.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct PackConfig {
+    /// Explicit enablement; `None` uses the manifest default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// Member registry IDs individually turned off.
+    pub disabled: Vec<String>,
+    /// Pack settings declared by the manifest.
+    pub settings: BTreeMap<String, serde_json::Value>,
 }
 
 /// Built-in clipboard plugin settings.
@@ -818,6 +894,129 @@ pub struct TransformsConfig {
     pub bezel_key: String,
     /// Custom JSON stdin/stdout transforms.
     pub custom: Vec<CustomTransform>,
+}
+
+/// Live paste modifier settings. Configured options are present, but disabled by default.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct ModifiersConfig {
+    /// Offer live modifiers while the bezel chord is held.
+    pub enabled: bool,
+    /// What releasing the activation chord does.
+    pub release_policy: ReleasePolicy,
+    /// Toggle slots and their keys.
+    pub slots: Vec<ModifierSlotConfig>,
+    /// Enabled modifiers and their slots.
+    pub items: Vec<ModifierItemConfig>,
+}
+
+impl Default for ModifiersConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            release_policy: ReleasePolicy::Paste,
+            slots: vec![ModifierSlotConfig {
+                id: "format".into(),
+                key: "shift".into(),
+                allow_chord_modifier: true,
+                ..ModifierSlotConfig::default()
+            }],
+            items: ["code.pretty", "url.complete_scheme"]
+                .into_iter()
+                .map(|id| ModifierItemConfig {
+                    id: id.into(),
+                    slot: "format".into(),
+                    ..ModifierItemConfig::default()
+                })
+                .collect(),
+        }
+    }
+}
+
+/// Outcome of releasing the activation chord during a modifier session.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReleasePolicy {
+    /// Commit the current preview through the normal paste path.
+    #[default]
+    Paste,
+    /// Close the bezel without pasting.
+    Cancel,
+}
+
+/// How a slot key chooses among the modifiers available in that slot.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SlotMode {
+    /// Each toggle advances to the next available modifier, then back to none.
+    #[default]
+    Exclusive,
+    /// Each toggle switches every available modifier on or off together.
+    Multi,
+}
+
+/// What happens to slot choices when the selected entry changes.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SelectionPolicy {
+    /// Clear the slot.
+    #[default]
+    Reset,
+    /// Keep choices that remain available for the new entry.
+    Carry,
+}
+
+/// One modifier slot.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct ModifierSlotConfig {
+    /// Stable slot identifier.
+    pub id: String,
+    /// Modifier key that toggles the slot.
+    pub key: String,
+    /// Exclusive or multi-select toggling.
+    pub mode: SlotMode,
+    /// Reset or carry choices across selection changes.
+    pub selection_policy: SelectionPolicy,
+    /// Allow a key that is also part of the activation chord.
+    pub allow_chord_modifier: bool,
+}
+
+/// One configured modifier.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct ModifierItemConfig {
+    /// Registered modifier ID without the `modifier.` prefix.
+    pub id: String,
+    /// Offer this modifier.
+    pub enabled: bool,
+    /// Slot that toggles it.
+    pub slot: String,
+    /// Entry kinds; empty uses the registered default.
+    pub when_kind: Vec<String>,
+    /// Resolved subtypes; empty uses the registered default.
+    pub when_subtype: Vec<String>,
+    /// Metadata predicates; empty uses the registered default.
+    pub when_metadata: Vec<String>,
+    /// Transform references; empty uses the registered default.
+    pub pipeline: Vec<String>,
+    /// Block paste when the modifier fails.
+    pub required: bool,
+}
+
+impl Default for ModifierItemConfig {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            enabled: true,
+            slot: String::new(),
+            when_kind: Vec::new(),
+            when_subtype: Vec::new(),
+            when_metadata: Vec::new(),
+            pipeline: Vec::new(),
+            required: false,
+        }
+    }
 }
 
 /// An opt-in executable transform using a JSON stdin/stdout protocol.
@@ -986,6 +1185,54 @@ pub fn update_preset_recommendation(config: &mut Config, omarchy_theme_exists: b
 pub struct HooksConfig {
     /// Rules evaluated in ascending `order` for each matching event.
     pub rules: Vec<HookRule>,
+}
+
+/// Configured external metadata providers.
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct ProvidersConfig {
+    /// External commands that can add metadata claims to captured entries.
+    pub external: Vec<ExternalProviderConfig>,
+}
+
+/// One external metadata command and its resource limits.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct ExternalProviderConfig {
+    /// Stable provider identifier.
+    pub id: String,
+    /// Provider version used to invalidate cached results.
+    pub version: String,
+    /// Executable path or command name, invoked without a shell.
+    pub command: String,
+    /// Arguments passed to the executable.
+    pub args: Vec<String>,
+    /// Claim keys the command may produce and receives in its request.
+    pub claim_keys: Vec<String>,
+    /// Maximum serialized input bytes.
+    pub input_bytes: usize,
+    /// Maximum serialized output bytes.
+    pub output_bytes: usize,
+    /// Maximum command runtime in milliseconds.
+    pub timeout_ms: u64,
+    /// Whether this provider may execute after capture.
+    pub enabled: bool,
+}
+
+impl Default for ExternalProviderConfig {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            version: "1".into(),
+            command: String::new(),
+            args: Vec::new(),
+            claim_keys: Vec::new(),
+            input_bytes: 262_144,
+            output_bytes: 65_536,
+            timeout_ms: 250,
+            enabled: false,
+        }
+    }
 }
 
 /// A configured hook and its optional content filters.
@@ -1823,6 +2070,8 @@ pub struct BezelConfig {
     pub show_rail: bool,
     /// Key hint row.
     pub show_hints: bool,
+    /// Modifier availability and discovery hint.
+    pub show_modifier_hint: bool,
     /// Show the selected entry kind chip.
     pub show_kind_chip: bool,
     /// Show the sticky mode chip.
@@ -1933,6 +2182,7 @@ impl Default for BezelConfig {
             show_meta: true,
             show_rail: true,
             show_hints: true,
+            show_modifier_hint: true,
             show_kind_chip: true,
             show_sticky_chip: true,
             show_position: true,

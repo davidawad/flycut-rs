@@ -36,6 +36,9 @@ fn render_text(
     config: Config,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
     let entry = Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: SAMPLE.into(),
         captured_at_ms: 0,
         favorite: false,
@@ -64,6 +67,9 @@ fn render_image(
     thumbnail.fill_rect(sun, &paint, Transform::identity(), None);
     let thumbnail_png = thumbnail.encode_png()?;
     let entry = Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: String::new(),
         captured_at_ms: 0,
         favorite: false,

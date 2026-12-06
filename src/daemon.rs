@@ -10,11 +10,16 @@ use std::sync::mpsc::{self, Sender};
 use std::time::Duration;
 
 use flycut_core::{
-    api::{Request as ApiRequest, Response as ApiResponse, API_VERSION},
+    api::{Response as ApiResponse, API_VERSION},
     bezel::{Bezel, Effect, Input, State, Step},
     config::Config,
+    events::{EventLog, MAX_PAGE},
     history::History,
     hooks::{apply_hooks, entry_view, HookEvent, HookOutcome},
+    input::DepressedKeys,
+    paste::{PasteContent, PasteOutput, RecordStore},
+    providers::ProviderCache,
+    registry::Platform,
     stats::{StatsEvent, StatsStore},
 };
 use flycut_linux::{
@@ -22,7 +27,10 @@ use flycut_linux::{
     clipboard::{ClipboardEvent, ClipboardHandle},
     frontend::{Command, FrontendHandle as WaylandFrontendHandle},
     tray::{TrayAction, TrayHandle},
+    KeyReport,
 };
+
+use crate::live_glue::LiveBezel;
 use serde_json::{json, Value};
 
 type DaemonResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -38,6 +46,7 @@ enum Event {
     Subscribe {
         events: Sender<Value>,
         reply: Sender<Value>,
+        cursor: Option<String>,
     },
     /// New clipboard text from another application.
     Clipboard(String),
@@ -63,6 +72,8 @@ enum Event {
     },
     /// A key or modifier release while the bezel has keyboard focus.
     Input(Input),
+    /// A raw key transition for live modifier tracking while the bezel is mapped.
+    Key(KeyReport),
     /// The configured global X11 shortcut was pressed.
     Activate,
     /// A tray menu activation.
@@ -118,7 +129,29 @@ pub(crate) fn daemon() -> DaemonResult<()> {
         StatsStore::default()
     };
 
+    // Live modifiers need key transitions, which only the Wayland layer-shell
+    // and X11 frontends deliver.
+    let live_backend = match &frontend {
+        Some(FrontendHandle::Wayland(_)) => Some("wayland"),
+        Some(FrontendHandle::X11(_)) => Some("x11"),
+        None => None,
+    };
+    let live = live_backend.and_then(|name| {
+        crate::live_glue::start(&config, Platform::Linux, name)
+            .map(|live| LiveBezel::new(live, DepressedKeys::default(), name))
+    });
+    if config.modifiers.enabled && live_backend.is_none() {
+        tracing::warn!(
+            ?backend,
+            "live paste modifiers need the Wayland layer-shell or X11 frontend"
+        );
+    }
+
+    let mut records = crate::live_glue::record_store();
+    crate::live_glue::prune_records(&mut records, &history);
     let mut daemon = Daemon {
+        live,
+        records,
         bezel: Bezel::new(config.bezel.wraparound)
             .with_unheld(config.bezel.unheld)
             .with_stealth(config.bezel.stealth),
@@ -130,7 +163,10 @@ pub(crate) fn daemon() -> DaemonResult<()> {
         frontend,
         tray,
         subscribers: Vec::new(),
+        event_log: EventLog::default(),
+        provider_cache: ProviderCache::default(),
     };
+    daemon.event_log.seed(daemon.history.entries());
     for event in inbox {
         if daemon.handle(event)? == Flow::Quit {
             break;
@@ -181,7 +217,8 @@ fn start_capture(
         let activate = events.clone();
         let input_sender = events.clone();
         let clipboard = events.clone();
-        match flycut_x11::spawn(
+        let keys = events.clone();
+        match flycut_x11::spawn_with_keys(
             config,
             move || {
                 let _ = activate.send(Event::Activate);
@@ -191,6 +228,9 @@ fn start_capture(
             },
             move |text| {
                 let _ = clipboard.send(Event::Clipboard(text));
+            },
+            move |report| {
+                let _ = keys.send(Event::Key(report));
             },
         ) {
             Ok(frontend) => {
@@ -210,9 +250,17 @@ fn start_wayland_frontend(
     events: &Sender<Event>,
 ) -> Option<FrontendHandle> {
     let sender = events.clone();
-    match flycut_linux::frontend::spawn(config, clipboard, move |input| {
-        let _ = sender.send(Event::Input(input));
-    }) {
+    let keys = events.clone();
+    match flycut_linux::frontend::spawn_with_keys(
+        config,
+        clipboard,
+        move |input| {
+            let _ = sender.send(Event::Input(input));
+        },
+        move |report| {
+            let _ = keys.send(Event::Key(report));
+        },
+    ) {
         Ok(frontend) => {
             tracing::info!("Wayland layer-shell frontend running");
             Some(FrontendHandle::Wayland(frontend))
@@ -286,15 +334,20 @@ fn serve(mut stream: UnixStream, events: &Sender<Event>) -> DaemonResult<()> {
     BufReader::new(&stream).read_line(&mut line)?;
     let request: Value = serde_json::from_str(&line)?;
     if request.get("version").is_some() {
-        let api = ApiRequest::parse(&line)?;
-        if api.method == "events.subscribe" {
+        let api = flycut_core::service::parse_value(request.clone());
+        if let Some(api) = api.ok().filter(|api| api.method == "events.subscribe") {
             let (reply, response) = mpsc::channel();
             let (event_sender, event_receiver) = mpsc::channel();
             events.send(Event::Subscribe {
                 events: event_sender,
                 reply,
+                cursor: api.params["cursor"].as_str().map(str::to_owned),
             })?;
-            writeln!(stream, "{}", response.recv()?)?;
+            let first = response.recv()?;
+            writeln!(stream, "{first}")?;
+            if first.get("error").is_some() {
+                return Ok(());
+            }
             for event in event_receiver {
                 writeln!(stream, "{event}")?;
             }
@@ -396,6 +449,18 @@ struct Daemon {
     tray: Option<TrayHandle>,
     events: Sender<Event>,
     subscribers: Vec<Sender<Value>>,
+    event_log: EventLog,
+    provider_cache: ProviderCache,
+    live: Option<LiveBezel<DepressedKeys>>,
+    records: RecordStore,
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+        })
 }
 
 fn api_index(params: &Value) -> DaemonResult<usize> {
@@ -683,24 +748,14 @@ impl Daemon {
         match event {
             Event::Control { request, reply } => {
                 if request.get("version").is_some() {
-                    let result = match serde_json::from_value::<ApiRequest>(request) {
-                        Ok(api_request) if api_request.version == API_VERSION => {
-                            match self.api(&api_request.method, &api_request.params) {
-                                Ok(result) => serde_json::to_value(ApiResponse::success(&api_request, result))
-                                    .unwrap_or_else(|_| json!({"version": API_VERSION, "error": "response serialization failed"})),
-                                Err(error) => serde_json::to_value(ApiResponse::failure(&api_request, error.to_string()))
-                                    .unwrap_or_else(|_| json!({"version": API_VERSION, "error": "request failed"})),
-                            }
-                        }
-                        Ok(api_request) => serde_json::to_value(ApiResponse::failure(
-                            &api_request,
-                            "unsupported API version",
-                        ))
-                        .unwrap_or_else(
-                            |_| json!({"version": API_VERSION, "error": "unsupported API version"}),
-                        ),
-                        Err(_) => json!({"version": API_VERSION, "error": "invalid API request"}),
-                    };
+                    let context = crate::service_context(&self.config);
+                    let config = self.config.clone();
+                    let result = flycut_core::service::handle_value_with(
+                        &context,
+                        &config,
+                        request,
+                        |method, params| self.api(method, params),
+                    );
                     let _ = reply.send(result);
                     return Ok(Flow::Continue);
                 }
@@ -711,10 +766,11 @@ impl Daemon {
                     .unwrap_or_else(|error| json!({"error": error.to_string()}));
                 let _ = reply.send(result);
             }
-            Event::Subscribe { events, reply } => {
-                self.subscribers.push(events);
-                let _ = reply.send(json!({"version": API_VERSION, "result": {"subscribed": true}}));
-            }
+            Event::Subscribe {
+                events,
+                reply,
+                cursor,
+            } => self.subscribe(events, &reply, cursor.as_deref()),
             Event::Clipboard(text) => {
                 self.enqueue_capture(text);
             }
@@ -740,12 +796,13 @@ impl Daemon {
                 text: Some(text),
                 mode,
             } => {
-                self.paste_ready(index, text, &mode)?;
+                self.paste_ready(index, text, &mode, None)?;
             }
             Event::PastePrepared { text: None, .. } => {}
             Event::Input(input) => {
                 self.input(input)?;
             }
+            Event::Key(report) => self.live_key(report),
             Event::Activate => {
                 let effect = self.bezel.show_step(
                     self.history.entries().len(),
@@ -801,6 +858,10 @@ impl Daemon {
             }
             "delete" => self.input(Input::Delete)?,
             "paste" => self.input(Input::Commit)?,
+            "paste_record" => json!({
+                "enabled": self.live.is_some(),
+                "record": self.live.as_ref().and_then(|live| live.last_paste.as_ref()),
+            }),
             "favorite" => {
                 let index = usize::try_from(payload["index"].as_u64().unwrap_or_default())?;
                 let favorite = self
@@ -818,6 +879,9 @@ impl Daemon {
 
     #[expect(clippy::too_many_lines, reason = "one match arm per API method")]
     fn api(&mut self, method: &str, params: &Value) -> DaemonResult<Value> {
+        if let Some(result) = self.records.serve(method, params, now_ms()) {
+            return Ok(result?);
+        }
         Ok(match method {
             "history.list" | "mcp.resources.recent" => {
                 let default_limit = if method == "history.list" { 100 } else { 20 };
@@ -922,15 +986,82 @@ impl Daemon {
                 json!({"copied": copied})
             }
             "paste.entry" | "paste" => self.paste(api_index(params)?, "hotkey"),
+            "events.since" => self.event_log.since_params(params)?,
+            "bezel.state" => {
+                crate::live_glue::bezel_state(self.bezel.state(), &self.history, self.live.as_ref())
+            }
             _ => return Err(format!("unknown API method: {method}").into()),
         })
     }
 
+    /// Register a subscriber, first replaying retained events after `cursor`.
+    ///
+    /// Replay and registration happen together on the daemon thread, so a
+    /// resumed stream has no duplicate or skipped sequence numbers.
+    fn subscribe(&mut self, events: Sender<Value>, reply: &Sender<Value>, cursor: Option<&str>) {
+        let mut backlog = Vec::new();
+        if let Some(mut cursor) = cursor.map(str::to_owned) {
+            loop {
+                match self.event_log.since(Some(&cursor), MAX_PAGE) {
+                    Ok(batch) => {
+                        backlog.extend(batch.events);
+                        cursor = batch.cursor;
+                        if !batch.more {
+                            break;
+                        }
+                    }
+                    Err(error) => {
+                        let response = ApiResponse::error(None, error);
+                        let _ = reply.send(serde_json::to_value(response).unwrap_or_default());
+                        return;
+                    }
+                }
+            }
+        }
+        let _ = reply.send(json!({
+            "version": API_VERSION,
+            "result": {"subscribed": true, "cursor": self.event_log.head_cursor()},
+        }));
+        for event in backlog {
+            if events
+                .send(serde_json::to_value(event).unwrap_or_default())
+                .is_err()
+            {
+                return;
+            }
+        }
+        self.subscribers.push(events);
+    }
+
+    /// Append history diffs (and a paste record) to the event log and fan them out.
     fn broadcast(&mut self, event: &str, index: usize) {
+        let now = now_ms();
+        let mut fresh = self.event_log.observe(self.history.entries(), now);
+        if event == "paste" {
+            let position = if self.config.history.paste_moves_to_top {
+                0
+            } else {
+                index
+            };
+            if let Some(entry) = self.history.entries().get(position) {
+                fresh.push(self.event_log.record_paste(entry, position, now));
+            }
+        }
+        self.publish(&fresh);
+    }
+
+    fn publish(&mut self, fresh: &[flycut_core::events::StreamEvent]) {
+        if fresh.is_empty() {
+            return;
+        }
+        let values: Vec<Value> = fresh
+            .iter()
+            .map(|event| serde_json::to_value(event).unwrap_or_default())
+            .collect();
         self.subscribers.retain(|subscriber| {
-            subscriber
-                .send(json!({"version": API_VERSION, "event": event, "index": index}))
-                .is_ok()
+            values
+                .iter()
+                .all(|value| subscriber.send(value.clone()).is_ok())
         });
     }
 
@@ -951,6 +1082,7 @@ impl Daemon {
                     self.render();
                 } else {
                     set_hyprland_submap(&self.config, false);
+                    self.sync_live();
                     self.send(Command::Hide);
                 }
                 return Ok(json!({"removed": removed}));
@@ -978,16 +1110,66 @@ impl Daemon {
             }
             Effect::Hide => {
                 set_hyprland_submap(&self.config, false);
+                self.sync_live();
                 self.send(Command::Hide);
             }
         }
         Ok(json!({"effect": format!("{effect:?}")}))
     }
 
-    fn render(&self) {
+    /// Start, re-select, or end the live modifier session to match the bezel.
+    fn sync_live(&mut self) {
+        let Some(live) = self.live.as_mut() else {
+            return;
+        };
+        let selected = match self.bezel.state() {
+            State::Visible { selected, .. } => self.history.entries().get(selected),
+            State::Hidden => None,
+        };
+        // Until the frontend reports focus, the chord modifiers are assumed held.
+        live.sync(selected, || (DepressedKeys::default(), Vec::new()));
+    }
+
+    /// Feed a raw key report to the live session and redraw on a new preview.
+    fn live_key(&mut self, report: KeyReport) {
+        let Some(live) = self.live.as_mut() else {
+            return;
+        };
+        let State::Visible { selected, .. } = self.bezel.state() else {
+            return;
+        };
+        let Some(entry) = self.history.entries().get(selected) else {
+            return;
+        };
+        let adapted = match report {
+            KeyReport::Enter { keys } => {
+                live.adapter = DepressedKeys::new(&keys);
+                return;
+            }
+            KeyReport::Key {
+                code,
+                pressed,
+                time,
+            } => live.adapter.key(code, pressed, time),
+            KeyReport::Modifiers { depressed } => live.adapter.modifiers(depressed),
+            KeyReport::Lost { reason } => {
+                live.input_lost(reason);
+                return;
+            }
+        };
+        if live.apply(entry, &adapted) {
+            self.render();
+        }
+    }
+
+    fn render(&mut self) {
+        self.sync_live();
         if let State::Visible { selected, sticky } = self.bezel.state() {
             set_hyprland_submap(&self.config, true);
             let mut entries = self.history.entries().to_vec();
+            if let (Some(live), Some(entry)) = (&self.live, entries.get_mut(selected)) {
+                *entry = live.display(entry);
+            }
             let store = flycut_core::image_store::ImageStore::new(crate::data_dir().join("images"));
             for entry in &mut entries {
                 if let Some(image) = entry.image.as_mut() {
@@ -1007,6 +1189,31 @@ impl Daemon {
         let Some(entry) = self.history.entries().get(index).cloned() else {
             return json!({"effect": "None"});
         };
+        if let Some(mut output) = self.live.as_mut().and_then(|live| live.commit(&entry)) {
+            match output.content {
+                PasteContent::Formats(_) => {
+                    let text = output.plain_text().unwrap_or_default().to_owned();
+                    return match self.paste_ready(index, text, mode, Some(output)) {
+                        Ok(()) => json!({"paste": "planned"}),
+                        Err(error) => json!({"error": error.to_string()}),
+                    };
+                }
+                PasteContent::Blocked => {
+                    if let Some(live) = self.live.as_mut() {
+                        live.finish(&mut output, &mut self.records);
+                    }
+                    tracing::warn!("a required modifier step failed; paste blocked");
+                    self.send(Command::Hide);
+                    return json!({"paste": "blocked"});
+                }
+                // Nothing toggled: the base path below re-offers the entry unchanged.
+                PasteContent::Base => {
+                    if let Some(live) = self.live.as_mut() {
+                        live.finish(&mut output, &mut self.records);
+                    }
+                }
+            }
+        }
         let config = self.config.clone();
         let sender = self.events.clone();
         let mode = mode.to_owned();
@@ -1036,14 +1243,22 @@ impl Daemon {
         clippy::too_many_lines,
         reason = "one paste path per entry representation"
     )]
-    fn paste_ready(&mut self, index: usize, text: String, mode: &str) -> DaemonResult<()> {
+    fn paste_ready(
+        &mut self,
+        index: usize,
+        text: String,
+        mode: &str,
+        mut planned: Option<PasteOutput>,
+    ) -> DaemonResult<()> {
         // Hyprland reports the focused window; elsewhere the default chord applies.
         let window = if self.backend == Backend::X11 {
             flycut_x11::active_window()
         } else {
             flycut_linux::hyprland_active_window().unwrap_or_default()
         };
-        let text = if self.config.transforms.pipeline_on_paste {
+        // A live plan is pasted exactly as previewed; the paste pipeline and
+        // captured representations apply only to the base path.
+        let text = if planned.is_none() && self.config.transforms.pipeline_on_paste {
             flycut_core::transforms::apply_pipeline(
                 &self.config,
                 &text,
@@ -1054,7 +1269,9 @@ impl Daemon {
         } else {
             text
         };
-        let (image, file, representation) =
+        let (image, file, representation) = if planned.is_some() {
+            (None, None, None)
+        } else {
             self.history
                 .entries()
                 .get(index)
@@ -1064,7 +1281,8 @@ impl Daemon {
                         entry.file.clone(),
                         entry.representations.first().cloned(),
                     )
-                });
+                })
+        };
         let is_image = image.is_some();
         let mut post_image_bytes = None;
         self.history
@@ -1127,6 +1345,9 @@ impl Daemon {
                 })
                 .is_ok()
         };
+        if let (Some(output), Some(live)) = (planned.as_mut(), self.live.as_mut()) {
+            live.finish(output, &mut self.records);
+        }
         if sent {
             if self.config.stats.enabled {
                 let now = unix_time_ms()?;
@@ -1181,6 +1402,24 @@ impl Daemon {
             self.config.history.remove_duplicates,
         );
         if recorded {
+            let captured = self.event_log.observe(self.history.entries(), now_ms());
+            self.publish(&captured);
+            // Source context and enabled pack providers (law citations, tickers).
+            if let Some(id) = self.history.entries().first().map(|entry| entry.id.clone()) {
+                if let Some(entry) = self.history.entry_mut(&id) {
+                    flycut_core::packs::enrich_capture(
+                        entry,
+                        &self.config,
+                        source_app.as_deref(),
+                        Platform::Linux,
+                    );
+                    flycut_core::providers::enrich_external(
+                        entry,
+                        &self.config.providers.external,
+                        &mut self.provider_cache,
+                    );
+                }
+            }
             if self.config.stats.enabled {
                 self.record_hook_activity(&["pre_copy", "post_copy"], now);
                 let stat_source_app = source_app.clone().or_else(|| {
@@ -1256,6 +1495,10 @@ impl Daemon {
         Ok(())
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "file capture validates, stores, and records each URI in one pass"
+    )]
     fn capture_linux_files(&mut self, uris: &str) -> DaemonResult<()> {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT_TRANSFORMED_FILE: AtomicU64 = AtomicU64::new(0);
@@ -1553,13 +1796,17 @@ impl Daemon {
         if matches!(self.bezel.state(), State::Visible { .. }) {
             self.bezel.hide();
             set_hyprland_submap(&self.config, false);
+            self.sync_live();
             self.send(Command::Hide);
         }
         self.history_changed()
     }
 
-    fn history_changed(&self) -> DaemonResult<()> {
+    fn history_changed(&mut self) -> DaemonResult<()> {
+        let fresh = self.event_log.observe(self.history.entries(), now_ms());
+        self.publish(&fresh);
         crate::persist_history(&self.history)?;
+        crate::live_glue::prune_records(&mut self.records, &self.history);
         if let Some(tray) = &self.tray {
             flycut_linux::tray::update_history(tray, &self.history);
         }
@@ -1669,7 +1916,7 @@ mod pdf_capture_tests {
             ]),
         );
         let pages_id = document.new_object_id();
-        let page_id = document.new_object_id();
+        let leaf_page_id = document.new_object_id();
         let content_id = document.add_object(Stream::new(
             dictionary! {},
             b"BT /F1 12 Tf (test) Tj ET".to_vec(),
@@ -1680,10 +1927,10 @@ mod pdf_capture_tests {
         document.objects.insert(
             pages_id,
             Object::Dictionary(dictionary! {
-                "Type" => "Pages", "Kids" => vec![Object::Reference(page_id)], "Count" => 1
+                "Type" => "Pages", "Kids" => vec![Object::Reference(leaf_page_id)], "Count" => 1
             }),
         );
-        document.objects.insert(page_id, Object::Dictionary(dictionary! {
+        document.objects.insert(leaf_page_id, Object::Dictionary(dictionary! {
             "Type" => "Page", "Parent" => Object::Reference(pages_id), "MediaBox" => vec![0.into(), 0.into(), 300.into(), 300.into()],
             "Contents" => Object::Reference(content_id), "Resources" => dictionary! { "Font" => dictionary! { "F1" => Object::Reference(font_id) } }
         }));
@@ -1734,6 +1981,10 @@ mod pdf_capture_tests {
             tray: None,
             events,
             subscribers: Vec::new(),
+            event_log: EventLog::default(),
+            provider_cache: flycut_core::providers::ProviderCache::default(),
+            live: None,
+            records: RecordStore::in_memory(),
         };
         daemon
             .capture_linux_representation("application/pdf", &encrypted_pdf("owner", "hunter2"))
@@ -1852,11 +2103,12 @@ mod submap_tests {
 
 #[cfg(test)]
 mod api_tests {
+    use std::io::{BufRead, BufReader, Write};
     use std::sync::mpsc;
 
-    use super::{file_paths_uri_list, path_to_file_uri, Daemon};
+    use super::{file_paths_uri_list, path_to_file_uri, serve, Daemon, Event, UnixStream};
     use flycut_core::{bezel::Bezel, config::Config, history::History};
-    use serde_json::json;
+    use serde_json::{json, Value};
 
     #[test]
     fn file_urls_escape_path_bytes_for_uri_list_paste() {
@@ -1882,7 +2134,49 @@ mod api_tests {
             tray: None,
             events: mpsc::channel().0,
             subscribers: Vec::new(),
+            event_log: flycut_core::events::EventLog::default(),
+            provider_cache: flycut_core::providers::ProviderCache::default(),
+            live: None,
+            records: flycut_core::paste::RecordStore::in_memory(),
         }
+    }
+
+    #[test]
+    fn unix_transport_request_reaches_the_live_daemon_service() {
+        let mut daemon = daemon_with_history();
+        let (events, inbox) = mpsc::channel();
+        let (mut client, server) = UnixStream::pair().expect("socket pair");
+        let transport =
+            std::thread::spawn(move || serve(server, &events).map_err(|error| error.to_string()));
+        writeln!(
+            client,
+            "{}",
+            json!({
+                "version": 1,
+                "id": "daemon-wire",
+                "method": "history.get",
+                "params": {"index": 0}
+            })
+        )
+        .expect("request written");
+        let Event::Control { request, reply } = inbox.recv().expect("daemon receives request")
+        else {
+            panic!("expected a control request from the socket transport");
+        };
+        daemon
+            .handle(Event::Control { request, reply })
+            .expect("daemon handles request");
+        let mut line = String::new();
+        BufReader::new(client)
+            .read_line(&mut line)
+            .expect("response read");
+        transport
+            .join()
+            .expect("transport thread joins")
+            .expect("transport succeeds");
+        let response: Value = serde_json::from_str(&line).expect("typed response JSON");
+        assert_eq!(response["id"], "daemon-wire");
+        assert_eq!(response["result"]["entry"]["text"], "beta");
     }
 
     #[test]
@@ -1915,6 +2209,193 @@ mod api_tests {
             .api("history.clear", &json!({}))
             .expect("clear succeeds");
         assert!(daemon.history.is_empty());
+    }
+
+    fn control(daemon: &mut Daemon, request: serde_json::Value) -> serde_json::Value {
+        let (reply, response) = mpsc::channel();
+        daemon
+            .handle(super::Event::Control { request, reply })
+            .expect("control request handled");
+        response.recv().expect("one reply")
+    }
+
+    #[test]
+    fn typed_dispatch_and_event_stream_use_stable_ids_and_sequences() {
+        let mut daemon = daemon_with_history();
+        daemon.event_log.seed(daemon.history.entries());
+        let start = daemon.event_log.head_cursor();
+        let (events, stream) = mpsc::channel();
+        let (reply, first) = mpsc::channel();
+        daemon.subscribe(events, &reply, Some(&start));
+        let first = first.recv().expect("subscribe reply");
+        assert_eq!(first["result"]["subscribed"], true);
+        assert_eq!(first["result"]["cursor"], json!(start));
+
+        let favorite = control(
+            &mut daemon,
+            json!({"version": 1, "method": "history.favorite", "params": {"index": 1, "favorite": true}, "id": "f"}),
+        );
+        assert_eq!(favorite["id"], "f");
+        assert_eq!(favorite["result"]["favorite"], true);
+        let event = stream.try_recv().expect("favorite event streamed");
+        assert_eq!(event["seq"], 1);
+        assert_eq!(event["event"], "entry.favorite");
+        assert_eq!(event["entry_id"], json!(daemon.history.entries()[1].id));
+        assert_eq!(event["revision"], 1);
+        assert!(
+            !event.to_string().contains("alpha"),
+            "events omit clipboard text"
+        );
+
+        let invalid = control(
+            &mut daemon,
+            json!({"version": 1, "method": "history.get", "params": {}}),
+        );
+        assert_eq!(invalid["code"], "invalid_params");
+        assert_eq!(invalid["fields"][0]["path"], "params.index");
+        let alias = control(
+            &mut daemon,
+            json!({"version": 1, "method": "history.stats"}),
+        );
+        assert_eq!(
+            alias["result"]["favorites"], 1,
+            "aliases reach canonical handlers"
+        );
+
+        let since = control(
+            &mut daemon,
+            json!({"version": 1, "method": "events.since", "params": {"cursor": start}}),
+        );
+        assert_eq!(since["result"]["events"][0], event, "pull and push agree");
+        let caps = control(&mut daemon, json!({"version": 1, "method": "capabilities"}));
+        assert_eq!(caps["result"]["platform"], "linux");
+        assert_eq!(caps["result"]["features"]["event_stream"], true);
+
+        // Resuming from the start replays exactly the missed event, then goes live.
+        let (events, resumed) = mpsc::channel();
+        let (reply, _first) = mpsc::channel();
+        daemon.subscribe(events, &reply, Some(&start));
+        assert_eq!(resumed.try_recv().expect("replayed")["seq"], 1);
+        assert!(resumed.try_recv().is_err(), "no duplicates");
+        daemon.history.set_favorite(1, false);
+        daemon.history_changed().expect("history persisted");
+        assert_eq!(resumed.try_recv().expect("live")["seq"], 2);
+        assert_eq!(stream.try_recv().expect("live")["seq"], 2);
+
+        let (events, _never) = mpsc::channel();
+        let (reply, rejected) = mpsc::channel();
+        daemon.subscribe(events, &reply, Some("ev1.elsewhere.4"));
+        assert_eq!(
+            rejected.recv().expect("error reply")["code"],
+            "cursor_expired"
+        );
+    }
+
+    #[test]
+    fn wayland_key_reports_drive_the_live_preview_and_a_planned_paste() {
+        use flycut_core::{
+            bezel::{Input, Step},
+            config::{ModifierItemConfig, ModifierSlotConfig},
+            input::{evdev, DepressedKeys},
+            registry::Platform,
+        };
+        use flycut_linux::KeyReport;
+
+        const URL: &str = "example.com/page?utm_source=news&id=3";
+        let mut daemon = daemon_with_history();
+        daemon.history.capture(URL.into(), 3, 10, true);
+        daemon.config.hotkey.linux = "SUPER SHIFT V".into();
+        daemon.config.modifiers.enabled = true;
+        daemon.config.modifiers.slots = vec![ModifierSlotConfig {
+            id: "format".into(),
+            key: "shift".into(),
+            allow_chord_modifier: true,
+            ..ModifierSlotConfig::default()
+        }];
+        daemon.config.modifiers.items = vec![ModifierItemConfig {
+            id: "url.complete_scheme".into(),
+            slot: "format".into(),
+            ..ModifierItemConfig::default()
+        }];
+        let live = crate::live_glue::start(&daemon.config, Platform::Linux, "wayland")
+            .expect("live modifiers start on wayland");
+        daemon.live = Some(super::LiveBezel::new(
+            live,
+            DepressedKeys::default(),
+            "wayland",
+        ));
+
+        let shown = daemon
+            .bezel
+            .show_step(daemon.history.entries().len(), false, Step::Older);
+        daemon.apply(shown).expect("show");
+        daemon.input(Input::Home).expect("select newest");
+        daemon.live_key(KeyReport::Enter {
+            keys: vec![evdev::LEFT_META, evdev::LEFT_SHIFT],
+        });
+        for (pressed, time) in [(false, 1), (true, 2)] {
+            daemon.live_key(KeyReport::Key {
+                code: evdev::LEFT_SHIFT,
+                pressed,
+                time,
+            });
+        }
+        let entry = daemon.history.entries()[0].clone();
+        let live = daemon.live.as_ref().expect("live");
+        assert_eq!(
+            live.display(&entry).text,
+            format!("https://{URL}"),
+            "the bezel draws the plan text"
+        );
+        assert_eq!(entry.text, URL, "history keeps the captured text");
+        let state = daemon.api("bezel.state", &json!({})).expect("bezel state");
+        assert_eq!(state["visible"], true);
+        assert_eq!(state["entry_id"], entry.id.as_str());
+        assert_eq!(state["modifiers"], json!(["url.complete_scheme"]));
+        assert!(!state.to_string().contains("example.com"), "no entry text");
+
+        let pasted = daemon
+            .input(Input::ModifiersReleased)
+            .expect("release pastes");
+        assert_eq!(pasted["paste"], "planned", "the live plan is pasted");
+        assert_eq!(daemon.history.entries()[0].text, URL);
+    }
+
+    #[test]
+    fn paste_records_are_served_and_pruned_with_their_entries() {
+        let mut daemon = daemon_with_history();
+        let entry = daemon.history.entries()[0].clone();
+        let plan = flycut_core::modifiers::preview(&flycut_core::modifiers::PreviewRequest {
+            entry: &entry,
+            config: &daemon.config,
+            modifiers: &[],
+            mode: flycut_core::modifiers::PreviewMode::Commit,
+            resolvers: &[],
+            pinned: &[],
+        });
+        let output = flycut_core::paste::PasteOutput::from_plan(&entry, &daemon.config, plan);
+        let stored = daemon
+            .api(
+                "paste.records.append",
+                &json!({"origin": "live", "record": output.record}),
+            )
+            .expect("append");
+        let listed = daemon.api("paste.records", &json!({})).expect("list");
+        assert_eq!(listed["records"][0]["id"], stored["id"]);
+        assert_eq!(listed["records"][0]["entry_id"], entry.id.as_str());
+        let record = daemon.api("paste.record", &json!({})).expect("latest");
+        assert_eq!(record["origin"], "live");
+
+        // `history_changed` prunes the same way; it is not called here because
+        // it also persists history to the data directory.
+        daemon.history = History::new();
+        crate::live_glue::prune_records(&mut daemon.records, &daemon.history);
+        let listed = daemon.api("paste.records", &json!({})).expect("list");
+        assert_eq!(
+            listed["records"],
+            json!([]),
+            "records leave with their entries"
+        );
     }
 
     #[test]

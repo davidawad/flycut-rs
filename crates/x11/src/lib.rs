@@ -3,7 +3,7 @@
 use std::{fmt, sync::mpsc, thread, time::Duration};
 
 use flycut_core::{bezel::Input, config::Config, history::Entry};
-use flycut_linux::ActiveWindow;
+use flycut_linux::{ActiveWindow, KeyReport};
 use flycut_ui::{Platform, PlatformError, Theme};
 use x11rb::{
     protocol::xproto::{AtomEnum, ConnectionExt},
@@ -94,6 +94,9 @@ impl Platform for X11Platform {
                     .min(self.config.history.remember_num.max(1));
                 let selected = position.min(count - 1);
                 let placeholder = Entry {
+                    id: Default::default(),
+                    revision: 1,
+                    metadata: Default::default(),
                     text: String::new(),
                     captured_at_ms: entry.captured_at_ms,
                     favorite: false,
@@ -174,6 +177,21 @@ pub fn spawn(
     on_input: impl FnMut(Input) + Send + 'static,
     on_clipboard: impl FnMut(String) + Send + 'static,
 ) -> Result<FrontendHandle, FrontendError> {
+    spawn_with_keys(config, on_activate, on_input, on_clipboard, |_| {})
+}
+
+/// Start the X11 frontend and also forward raw [`KeyReport`]s (evdev codes)
+/// from the bezel's keyboard grab, for live modifier tracking.
+///
+/// # Errors
+/// Returns an error when the X server or required extensions are unavailable.
+pub fn spawn_with_keys(
+    config: &Config,
+    on_activate: impl FnMut() + Send + 'static,
+    on_input: impl FnMut(Input) + Send + 'static,
+    on_clipboard: impl FnMut(String) + Send + 'static,
+    on_key: impl FnMut(KeyReport) + Send + 'static,
+) -> Result<FrontendHandle, FrontendError> {
     let (sender, receiver) = mpsc::channel();
     let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
     let config = config.clone();
@@ -186,6 +204,7 @@ pub fn spawn(
                 Box::new(on_activate),
                 Box::new(on_input),
                 Box::new(on_clipboard),
+                Box::new(on_key),
             ) {
                 Ok(session) => {
                     let _ = ready_sender.send(Ok(()));

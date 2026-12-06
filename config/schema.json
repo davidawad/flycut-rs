@@ -1,7 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
   "properties": {
     "a11y": {
+      "additionalProperties": false,
       "properties": {
         "enforce_contrast": {
           "default": true,
@@ -19,6 +21,7 @@
       "type": "object"
     },
     "animation": {
+      "additionalProperties": false,
       "properties": {
         "fade_in_ms": {
           "default": 90,
@@ -38,8 +41,10 @@
       "type": "object"
     },
     "api": {
+      "additionalProperties": false,
       "properties": {
         "http": {
+          "additionalProperties": false,
           "properties": {
             "bearer_token_file": {
               "default": "",
@@ -75,6 +80,7 @@
       "type": "object"
     },
     "bezel": {
+      "additionalProperties": false,
       "properties": {
         "background": {
           "default": "",
@@ -162,12 +168,16 @@
           "type": "integer"
         },
         "elements": {
+          "additionalProperties": {
+            "type": "object"
+          },
           "properties": {
             "body": {
               "properties": {
                 "background": {
                   "default": null,
                   "description": "Clipboard body background color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -176,6 +186,7 @@
                 "border": {
                   "default": null,
                   "description": "Body border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -184,6 +195,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Clipboard body font family.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -192,6 +204,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Clipboard body font size in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -200,6 +213,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Body font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -208,6 +222,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Clipboard body text color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -216,6 +231,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Clipboard body opacity percentage.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -224,6 +240,7 @@
                 "padding": {
                   "default": null,
                   "description": "Body padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -232,6 +249,7 @@
                 "radius": {
                   "default": null,
                   "description": "Body radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -240,6 +258,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the clipboard entry body.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -253,6 +272,7 @@
                 "background": {
                   "default": null,
                   "description": "Border background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -261,6 +281,7 @@
                 "border": {
                   "default": null,
                   "description": "Border border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -269,6 +290,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Border font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -277,6 +299,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Border font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -285,6 +308,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Border font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -293,6 +317,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Panel border color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -301,6 +326,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Panel border opacity percentage.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -309,6 +335,7 @@
                 "padding": {
                   "default": null,
                   "description": "Border padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -317,6 +344,7 @@
                 "radius": {
                   "default": null,
                   "description": "Border radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -325,6 +353,7 @@
                 "size": {
                   "default": null,
                   "description": "Panel border thickness in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -333,6 +362,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the panel border.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -346,6 +376,7 @@
                 "background": {
                   "default": null,
                   "description": "Header background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -354,6 +385,7 @@
                 "border": {
                   "default": null,
                   "description": "Header border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -362,6 +394,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Header font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -370,6 +403,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Header font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -378,6 +412,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Header font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -386,6 +421,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Header foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -394,6 +430,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Header opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -402,6 +439,7 @@
                 "padding": {
                   "default": null,
                   "description": "Header padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -410,6 +448,7 @@
                 "radius": {
                   "default": null,
                   "description": "Header radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -418,6 +457,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the header row.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -431,6 +471,7 @@
                 "background": {
                   "default": null,
                   "description": "Hints background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -439,6 +480,7 @@
                 "border": {
                   "default": null,
                   "description": "Hints border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -447,6 +489,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Hints font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -455,6 +498,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Hints font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -463,6 +507,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Hints font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -471,6 +516,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Keyboard hint text color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -479,6 +525,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Hints opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -487,6 +534,7 @@
                 "padding": {
                   "default": null,
                   "description": "Hints padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -495,6 +543,7 @@
                 "radius": {
                   "default": null,
                   "description": "Hints radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -503,6 +552,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show keyboard hints.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -516,6 +566,7 @@
                 "background": {
                   "default": null,
                   "description": "Image Frame background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -524,6 +575,7 @@
                 "border": {
                   "default": null,
                   "description": "Image Frame border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -532,6 +584,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Image Frame font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -540,6 +593,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Image Frame font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -548,6 +602,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Image Frame font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -556,6 +611,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Image preview frame color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -564,6 +620,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Image Frame opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -572,6 +629,7 @@
                 "padding": {
                   "default": null,
                   "description": "Image Frame padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -580,6 +638,7 @@
                 "radius": {
                   "default": null,
                   "description": "Image Frame radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -588,6 +647,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the image preview frame.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -601,6 +661,7 @@
                 "background": {
                   "default": null,
                   "description": "Hint keycap fill color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -609,6 +670,7 @@
                 "border": {
                   "default": null,
                   "description": "Keycaps border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -617,6 +679,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Keycaps font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -625,6 +688,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Keycaps font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -633,6 +697,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Keycaps font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -641,6 +706,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Hint keycap text color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -649,6 +715,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Keycaps opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -657,6 +724,7 @@
                 "padding": {
                   "default": null,
                   "description": "Keycaps padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -665,6 +733,7 @@
                 "radius": {
                   "default": null,
                   "description": "Keycaps radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -673,6 +742,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show hint keycaps.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -686,6 +756,7 @@
                 "background": {
                   "default": null,
                   "description": "Entry type chip background color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -694,6 +765,7 @@
                 "border": {
                   "default": null,
                   "description": "Kind Chip border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -702,6 +774,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Kind Chip font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -710,6 +783,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Kind Chip font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -718,6 +792,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Kind Chip font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -726,6 +801,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Entry type chip text color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -734,6 +810,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Kind Chip opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -742,6 +819,7 @@
                 "padding": {
                   "default": null,
                   "description": "Kind Chip padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -750,6 +828,7 @@
                 "radius": {
                   "default": null,
                   "description": "Kind Chip radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -758,6 +837,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the entry type chip.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -771,6 +851,7 @@
                 "background": {
                   "default": null,
                   "description": "Meta background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -779,6 +860,7 @@
                 "border": {
                   "default": null,
                   "description": "Meta border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -787,6 +869,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Meta font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -795,6 +878,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Meta font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -803,6 +887,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Meta font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -811,6 +896,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Metadata text color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -819,6 +905,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Meta opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -827,6 +914,7 @@
                 "padding": {
                   "default": null,
                   "description": "Meta padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -835,6 +923,7 @@
                 "radius": {
                   "default": null,
                   "description": "Meta radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -843,6 +932,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the metadata line.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -856,6 +946,7 @@
                 "background": {
                   "default": null,
                   "description": "Panel background color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -864,6 +955,7 @@
                 "border": {
                   "default": null,
                   "description": "Panel border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -872,6 +964,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Panel font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -880,6 +973,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Panel font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -888,6 +982,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Panel font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -896,6 +991,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Panel foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -904,6 +1000,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Panel background opacity percentage.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -912,6 +1009,7 @@
                 "padding": {
                   "default": null,
                   "description": "Panel padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -920,6 +1018,7 @@
                 "radius": {
                   "default": null,
                   "description": "Panel corner radius in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -928,6 +1027,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the panel surface.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -941,6 +1041,7 @@
                 "background": {
                   "default": null,
                   "description": "Position background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -949,6 +1050,7 @@
                 "border": {
                   "default": null,
                   "description": "Position border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -957,6 +1059,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Position font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -965,6 +1068,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Position font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -973,6 +1077,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Position font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -981,6 +1086,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Selected position text color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -989,6 +1095,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Position opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -997,6 +1104,7 @@
                 "padding": {
                   "default": null,
                   "description": "Position padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1005,6 +1113,7 @@
                 "radius": {
                   "default": null,
                   "description": "Position radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1013,6 +1122,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the selected position text.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1026,6 +1136,7 @@
                 "background": {
                   "default": null,
                   "description": "Rail background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1034,6 +1145,7 @@
                 "border": {
                   "default": null,
                   "description": "Rail border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1042,6 +1154,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Rail font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1050,6 +1163,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Rail font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1058,6 +1172,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Rail font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1066,6 +1181,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Inactive history rail color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1074,6 +1190,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Rail opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1082,6 +1199,7 @@
                 "padding": {
                   "default": null,
                   "description": "Rail padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1090,6 +1208,7 @@
                 "radius": {
                   "default": null,
                   "description": "Rail radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1098,6 +1217,7 @@
                 "selected": {
                   "default": null,
                   "description": "Selected history tick color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1106,6 +1226,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the history rail.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1119,6 +1240,7 @@
                 "background": {
                   "default": null,
                   "description": "Shadow background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1127,6 +1249,7 @@
                 "border": {
                   "default": null,
                   "description": "Shadow border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1135,6 +1258,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Shadow font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1143,6 +1267,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Shadow font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1151,6 +1276,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Shadow font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1159,6 +1285,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Panel shadow color.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1167,6 +1294,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Panel shadow opacity percentage.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1175,6 +1303,7 @@
                 "padding": {
                   "default": null,
                   "description": "Shadow padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1183,6 +1312,7 @@
                 "radius": {
                   "default": null,
                   "description": "Shadow radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1191,6 +1321,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the panel shadow.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1204,6 +1335,7 @@
                 "background": {
                   "default": null,
                   "description": "Sticky Chip background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1212,6 +1344,7 @@
                 "border": {
                   "default": null,
                   "description": "Sticky Chip border override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1220,6 +1353,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Sticky Chip font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1228,6 +1362,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Sticky Chip font size override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1236,6 +1371,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Sticky Chip font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1244,6 +1380,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Sticky Chip foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1252,6 +1389,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Sticky Chip opacity override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1260,6 +1398,7 @@
                 "padding": {
                   "default": null,
                   "description": "Sticky Chip padding override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1268,6 +1407,7 @@
                 "radius": {
                   "default": null,
                   "description": "Sticky Chip radius override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1276,6 +1416,7 @@
                 "visible": {
                   "default": null,
                   "description": "Show the sticky mode chip.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1407,6 +1548,11 @@
           "description": "Show the key hint row.",
           "type": "boolean"
         },
+        "show_modifier_hint": {
+          "default": true,
+          "description": "Show modifier availability and discovery hints in the bezel.",
+          "type": "boolean"
+        },
         "show_kind_chip": {
           "default": true,
           "description": "Show the selected entry kind chip.",
@@ -1443,12 +1589,16 @@
           "type": "boolean"
         },
         "styles": {
+          "additionalProperties": {
+            "type": "object"
+          },
           "properties": {
             "code": {
               "properties": {
                 "background": {
                   "default": null,
                   "description": "Code-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1457,6 +1607,7 @@
                 "border": {
                   "default": null,
                   "description": "Code kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1465,6 +1616,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Code-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1473,6 +1625,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Code-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1481,6 +1634,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Code kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1489,6 +1643,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Code-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1497,6 +1652,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Code kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1505,6 +1661,7 @@
                 "padding": {
                   "default": null,
                   "description": "Code kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1513,6 +1670,7 @@
                 "radius": {
                   "default": null,
                   "description": "Code kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1521,6 +1679,7 @@
                 "visible": {
                   "default": null,
                   "description": "Code kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1534,6 +1693,7 @@
                 "background": {
                   "default": null,
                   "description": "Color-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1542,6 +1702,7 @@
                 "border": {
                   "default": null,
                   "description": "Color kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1550,6 +1711,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Color-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1558,6 +1720,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Color-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1566,6 +1729,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Color kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1574,6 +1738,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Color-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1582,6 +1747,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Color kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1590,6 +1756,7 @@
                 "padding": {
                   "default": null,
                   "description": "Color kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1598,6 +1765,7 @@
                 "radius": {
                   "default": null,
                   "description": "Color kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1606,6 +1774,7 @@
                 "visible": {
                   "default": null,
                   "description": "Color kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1619,6 +1788,7 @@
                 "background": {
                   "default": null,
                   "description": "Email-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1627,6 +1797,7 @@
                 "border": {
                   "default": null,
                   "description": "Email kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1635,6 +1806,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Email-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1643,6 +1815,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Email-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1651,6 +1824,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Email kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1659,6 +1833,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Email-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1667,6 +1842,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Email kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1675,6 +1851,7 @@
                 "padding": {
                   "default": null,
                   "description": "Email kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1683,6 +1860,7 @@
                 "radius": {
                   "default": null,
                   "description": "Email kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1691,6 +1869,7 @@
                 "visible": {
                   "default": null,
                   "description": "Email kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1704,6 +1883,7 @@
                 "background": {
                   "default": null,
                   "description": "Empty-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1712,6 +1892,7 @@
                 "border": {
                   "default": null,
                   "description": "Empty kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1720,6 +1901,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Empty-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1728,6 +1910,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Empty-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1736,6 +1919,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Empty kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1744,6 +1928,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Empty-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1752,6 +1937,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Empty kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1760,6 +1946,7 @@
                 "padding": {
                   "default": null,
                   "description": "Empty kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1768,6 +1955,7 @@
                 "radius": {
                   "default": null,
                   "description": "Empty kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1776,6 +1964,7 @@
                 "visible": {
                   "default": null,
                   "description": "Empty kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1789,6 +1978,7 @@
                 "background": {
                   "default": null,
                   "description": "Image-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1797,6 +1987,7 @@
                 "border": {
                   "default": null,
                   "description": "Image kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1805,6 +1996,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Image-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1813,6 +2005,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Image-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1821,6 +2014,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Image kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1829,6 +2023,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Image-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1837,6 +2032,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Image kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1845,6 +2041,7 @@
                 "padding": {
                   "default": null,
                   "description": "Image kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1853,6 +2050,7 @@
                 "radius": {
                   "default": null,
                   "description": "Image kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1861,6 +2059,7 @@
                 "visible": {
                   "default": null,
                   "description": "Image kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1874,6 +2073,7 @@
                 "background": {
                   "default": null,
                   "description": "Number-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1882,6 +2082,7 @@
                 "border": {
                   "default": null,
                   "description": "Number kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1890,6 +2091,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Number-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1898,6 +2100,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Number-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1906,6 +2109,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Number kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1914,6 +2118,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Number-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1922,6 +2127,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Number kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1930,6 +2136,7 @@
                 "padding": {
                   "default": null,
                   "description": "Number kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1938,6 +2145,7 @@
                 "radius": {
                   "default": null,
                   "description": "Number kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1946,6 +2154,7 @@
                 "visible": {
                   "default": null,
                   "description": "Number kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -1959,6 +2168,7 @@
                 "background": {
                   "default": null,
                   "description": "Path-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1967,6 +2177,7 @@
                 "border": {
                   "default": null,
                   "description": "Path kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1975,6 +2186,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Path-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1983,6 +2195,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Path-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -1991,6 +2204,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Path kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -1999,6 +2213,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Path-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2007,6 +2222,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Path kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2015,6 +2231,7 @@
                 "padding": {
                   "default": null,
                   "description": "Path kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2023,6 +2240,7 @@
                 "radius": {
                   "default": null,
                   "description": "Path kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2031,6 +2249,7 @@
                 "visible": {
                   "default": null,
                   "description": "Path kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -2044,6 +2263,7 @@
                 "background": {
                   "default": null,
                   "description": "Text-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2052,6 +2272,7 @@
                 "border": {
                   "default": null,
                   "description": "Text kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2060,6 +2281,7 @@
                 "font_family": {
                   "default": null,
                   "description": "Text-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2068,6 +2290,7 @@
                 "font_size": {
                   "default": null,
                   "description": "Text-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2076,6 +2299,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Text kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2084,6 +2308,7 @@
                 "foreground": {
                   "default": null,
                   "description": "Text-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2092,6 +2317,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Text kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2100,6 +2326,7 @@
                 "padding": {
                   "default": null,
                   "description": "Text kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2108,6 +2335,7 @@
                 "radius": {
                   "default": null,
                   "description": "Text kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2116,6 +2344,7 @@
                 "visible": {
                   "default": null,
                   "description": "Text kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -2129,6 +2358,7 @@
                 "background": {
                   "default": null,
                   "description": "URL-kind background override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2137,6 +2367,7 @@
                 "border": {
                   "default": null,
                   "description": "Url kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2145,6 +2376,7 @@
                 "font_family": {
                   "default": null,
                   "description": "URL-kind font family override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2153,6 +2385,7 @@
                 "font_size": {
                   "default": null,
                   "description": "URL-kind font size override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2161,6 +2394,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Url kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2169,6 +2403,7 @@
                 "foreground": {
                   "default": null,
                   "description": "URL-kind foreground override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2177,6 +2412,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Url kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2185,6 +2421,7 @@
                 "padding": {
                   "default": null,
                   "description": "Url kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2193,6 +2430,7 @@
                 "radius": {
                   "default": null,
                   "description": "Url kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2201,6 +2439,7 @@
                 "visible": {
                   "default": null,
                   "description": "Url kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -2214,6 +2453,7 @@
                 "border": {
                   "default": null,
                   "description": "Whitespace kind border width override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2222,6 +2462,7 @@
                 "font_weight": {
                   "default": null,
                   "description": "Whitespace kind font weight override.",
+                  "properties": {},
                   "type": [
                     "string",
                     "null"
@@ -2230,6 +2471,7 @@
                 "opacity": {
                   "default": null,
                   "description": "Whitespace kind opacity percentage override.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2238,6 +2480,7 @@
                 "padding": {
                   "default": null,
                   "description": "Whitespace kind padding override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2246,6 +2489,7 @@
                 "radius": {
                   "default": null,
                   "description": "Whitespace kind corner radius override in logical pixels.",
+                  "properties": {},
                   "type": [
                     "integer",
                     "null"
@@ -2254,6 +2498,7 @@
                 "visible": {
                   "default": null,
                   "description": "Whitespace kind visibility override.",
+                  "properties": {},
                   "type": [
                     "boolean",
                     "null"
@@ -2300,6 +2545,7 @@
       "type": "object"
     },
     "colors": {
+      "additionalProperties": false,
       "properties": {
         "accent": {
           "default": "theme",
@@ -2344,9 +2590,18 @@
       },
       "type": "object"
     },
+    "config_version": {
+      "default": 2,
+      "description": "Configuration document version; older documents are migrated on load.",
+      "maximum": 2,
+      "minimum": 1,
+      "type": "integer"
+    },
     "fonts": {
+      "additionalProperties": false,
       "properties": {
         "body": {
+          "additionalProperties": false,
           "properties": {
             "family": {
               "default": "theme",
@@ -2355,9 +2610,9 @@
             },
             "size": {
               "default": 0,
-              "description": "Body font size in logical pixels.",
+              "description": "Body font size in logical pixels; 0 follows the base element size.",
               "maximum": 128,
-              "minimum": 6,
+              "minimum": 0,
               "type": "integer"
             },
             "weight": {
@@ -2369,6 +2624,7 @@
           "type": "object"
         },
         "chip": {
+          "additionalProperties": false,
           "properties": {
             "family": {
               "default": "theme",
@@ -2377,9 +2633,9 @@
             },
             "size": {
               "default": 0,
-              "description": "Chip font size in logical pixels.",
+              "description": "Chip font size in logical pixels; 0 follows the base element size.",
               "maximum": 128,
-              "minimum": 6,
+              "minimum": 0,
               "type": "integer"
             },
             "weight": {
@@ -2391,6 +2647,7 @@
           "type": "object"
         },
         "counter": {
+          "additionalProperties": false,
           "properties": {
             "family": {
               "default": "theme",
@@ -2399,9 +2656,9 @@
             },
             "size": {
               "default": 0,
-              "description": "Counter font size in logical pixels.",
+              "description": "Counter font size in logical pixels; 0 follows the base element size.",
               "maximum": 128,
-              "minimum": 6,
+              "minimum": 0,
               "type": "integer"
             },
             "weight": {
@@ -2413,6 +2670,7 @@
           "type": "object"
         },
         "hints": {
+          "additionalProperties": false,
           "properties": {
             "family": {
               "default": "theme",
@@ -2421,9 +2679,9 @@
             },
             "size": {
               "default": 0,
-              "description": "Hint font size in logical pixels.",
+              "description": "Hint font size in logical pixels; 0 follows the base element size.",
               "maximum": 128,
-              "minimum": 6,
+              "minimum": 0,
               "type": "integer"
             },
             "weight": {
@@ -2435,6 +2693,7 @@
           "type": "object"
         },
         "keycaps": {
+          "additionalProperties": false,
           "properties": {
             "family": {
               "default": "theme",
@@ -2443,9 +2702,9 @@
             },
             "size": {
               "default": 0,
-              "description": "Keycap font size in logical pixels.",
+              "description": "Keycap font size in logical pixels; 0 follows the base element size.",
               "maximum": 128,
-              "minimum": 6,
+              "minimum": 0,
               "type": "integer"
             },
             "weight": {
@@ -2457,6 +2716,7 @@
           "type": "object"
         },
         "meta": {
+          "additionalProperties": false,
           "properties": {
             "family": {
               "default": "theme",
@@ -2465,9 +2725,9 @@
             },
             "size": {
               "default": 0,
-              "description": "Meta font size in logical pixels.",
+              "description": "Meta font size in logical pixels; 0 follows the base element size.",
               "maximum": 128,
-              "minimum": 6,
+              "minimum": 0,
               "type": "integer"
             },
             "weight": {
@@ -2482,6 +2742,7 @@
       "type": "object"
     },
     "history": {
+      "additionalProperties": false,
       "properties": {
         "favorites_num": {
           "default": 40,
@@ -2511,11 +2772,13 @@
       "type": "object"
     },
     "hooks": {
+      "additionalProperties": false,
       "properties": {
         "rules": {
           "default": [],
           "description": "Ordered hook rule list; executable hooks are disabled by default.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "args": {
                 "default": [],
@@ -2638,6 +2901,7 @@
       "type": "object"
     },
     "hotkey": {
+      "additionalProperties": false,
       "properties": {
         "linux": {
           "default": "SUPER SHIFT V",
@@ -2658,6 +2922,7 @@
       "type": "object"
     },
     "hyprland": {
+      "additionalProperties": false,
       "properties": {
         "submap": {
           "default": "flycut",
@@ -2668,6 +2933,7 @@
       "type": "object"
     },
     "images": {
+      "additionalProperties": false,
       "properties": {
         "enabled": {
           "default": true,
@@ -2725,6 +2991,7 @@
       "type": "object"
     },
     "linux": {
+      "additionalProperties": false,
       "properties": {
         "backend": {
           "default": "auto",
@@ -2740,6 +3007,7 @@
       "type": "object"
     },
     "log": {
+      "additionalProperties": false,
       "properties": {
         "level": {
           "default": "info",
@@ -2750,6 +3018,7 @@
       "type": "object"
     },
     "mcp": {
+      "additionalProperties": false,
       "properties": {
         "allow_write": {
           "default": false,
@@ -2776,7 +3045,399 @@
       },
       "type": "object"
     },
+    "modifiers": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Offer live paste modifiers while the bezel chord is held (platform input arrives per backend).",
+          "type": "boolean"
+        },
+        "items": {
+          "default": [
+            { "id": "code.pretty", "enabled": true, "slot": "format", "when_kind": [], "when_subtype": [], "when_metadata": [], "pipeline": [], "required": false },
+            { "id": "url.complete_scheme", "enabled": true, "slot": "format", "when_kind": [], "when_subtype": [], "when_metadata": [], "pipeline": [], "required": false }
+          ],
+          "description": "Enabled modifiers and the slot each one occupies.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "default": true,
+                "description": "Offer this modifier.",
+                "type": "boolean"
+              },
+              "id": {
+                "default": "",
+                "description": "Registered modifier ID without the modifier. prefix, such as code.pretty.",
+                "type": "string"
+              },
+              "pipeline": {
+                "default": [],
+                "description": "Ordered transform references; empty uses the registered default pipeline.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "required": {
+                "default": false,
+                "description": "Block paste when this modifier fails instead of keeping the unmodified preview.",
+                "type": "boolean"
+              },
+              "slot": {
+                "default": "",
+                "description": "Slot ID that toggles this modifier.",
+                "type": "string"
+              },
+              "when_kind": {
+                "default": [],
+                "description": "Entry kinds the modifier applies to; empty uses the registered default.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "when_metadata": {
+                "default": [],
+                "description": "Metadata predicates (claim key or claim key.field) that must hold; empty uses the registered default.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "when_subtype": {
+                "default": [],
+                "description": "Resolved subtypes the modifier applies to; empty uses the registered default.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "release_policy": {
+          "default": "paste",
+          "description": "What releasing the activation chord does during a modifier session.",
+          "enum": [
+            "paste",
+            "cancel"
+          ],
+          "type": "string"
+        },
+        "slots": {
+          "default": [
+            { "id": "format", "key": "shift", "mode": "exclusive", "selection_policy": "reset", "allow_chord_modifier": true }
+          ],
+          "description": "Modifier slots, each toggled by one configured key while the chord is held.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "allow_chord_modifier": {
+                "default": false,
+                "description": "Allow a key that is part of the activation chord; it toggles on an in-session release/re-press edge.",
+                "type": "boolean"
+              },
+              "id": {
+                "default": "",
+                "description": "Stable slot identifier referenced by modifier items.",
+                "type": "string"
+              },
+              "key": {
+                "default": "",
+                "description": "Modifier key that toggles this slot: shift, ctrl, alt, super, or a left_/right_ variant.",
+                "type": "string"
+              },
+              "mode": {
+                "default": "exclusive",
+                "description": "Exclusive cycles one modifier at a time; multi toggles every available modifier together.",
+                "enum": [
+                  "exclusive",
+                  "multi"
+                ],
+                "type": "string"
+              },
+              "selection_policy": {
+                "default": "reset",
+                "description": "Whether slot choices reset or carry over when the selected entry changes.",
+                "enum": [
+                  "reset",
+                  "carry"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "packs": {
+      "additionalProperties": false,
+      "description": "Declarative plugin packs. Each pack lists exact registry members; see packs.describe.",
+      "properties": {
+        "cleanup": {
+          "additionalProperties": false,
+          "description": "Conservative, idempotent accidental-copy repairs; uncertain text is left unchanged.",
+          "properties": {
+            "disabled": {
+              "default": [],
+              "description": "Member registry IDs turned off individually.",
+              "items": {
+                "enum": [
+                  "modifier.cleanup.repair",
+                  "transform.cleanup.smart_quotes",
+                  "transform.cleanup.trailing_whitespace",
+                  "transform.cleanup.url_scheme",
+                  "transform.cleanup.tracking_params",
+                  "transform.cleanup.pdf_unwrap",
+                  "transform.cleanup.dehyphenate",
+                  "transform.cleanup.nbsp"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "enabled": {
+              "default": true,
+              "description": "Enable the Cleanup pack; unset uses the default.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "settings": {
+              "additionalProperties": false,
+              "properties": {
+                "nbsp_contexts": {
+                  "default": [],
+                  "description": "Where non-breaking spaces become spaces: code, numbers, or all. Empty leaves them.",
+                  "items": {
+                    "enum": [
+                      "code",
+                      "numbers",
+                      "all"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "quotes": {
+                  "default": "none",
+                  "description": "Smart-quote target convention; none leaves quotes untouched.",
+                  "enum": [
+                    "none",
+                    "ascii",
+                    "typographic"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "engineering": {
+          "additionalProperties": false,
+          "description": "Code and JSON detection, pretty-printing, and highlighted rich paste.",
+          "properties": {
+            "disabled": {
+              "default": [],
+              "description": "Member registry IDs turned off individually.",
+              "items": {
+                "enum": [
+                  "provider.builtin.classifier",
+                  "modifier.code.pretty",
+                  "modifier.code.highlight",
+                  "modifier.json.pretty",
+                  "transform.code.format",
+                  "transform.json_pretty",
+                  "transform.json_minify",
+                  "renderer.code.highlight"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Enable the Engineering pack; unset uses the default.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "settings": {
+              "additionalProperties": false,
+              "properties": {
+                "formatters": {
+                  "default": [],
+                  "description": "Language formatter adapters: names of enabled transforms.custom entries (explicit, bounded executables).",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "finance": {
+          "additionalProperties": false,
+          "description": "Ticker metadata, opt-in pinned quote lookup, and number formatting.",
+          "properties": {
+            "disabled": {
+              "default": [],
+              "description": "Member registry IDs turned off individually.",
+              "items": {
+                "enum": [
+                  "provider.builtin.classifier",
+                  "provider.finance.ticker",
+                  "provider.finance.quote",
+                  "modifier.finance.quote",
+                  "modifier.finance.number_format",
+                  "transform.finance.number_format"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Enable the Finance pack; unset uses the default.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "settings": {
+              "additionalProperties": false,
+              "properties": {
+                "allow_network": {
+                  "default": false,
+                  "description": "Permit the quote provider to run; it may use the network. Off by default.",
+                  "type": "boolean"
+                },
+                "currency_symbol": {
+                  "default": "",
+                  "description": "Symbol prefixed to formatted numbers, such as $; empty adds none.",
+                  "type": "string"
+                },
+                "decimals": {
+                  "default": 2,
+                  "description": "Decimal places for number formatting.",
+                  "maximum": 8,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "grouping": {
+                  "default": true,
+                  "description": "Group integer digits in thousands with commas.",
+                  "type": "boolean"
+                },
+                "quote_command": {
+                  "default": [],
+                  "description": "Quote executable and arguments; receives {\"symbol\"} on stdin, prints {\"price\",\"currency\",\"source\"}.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "quote_provider": {
+                  "default": "none",
+                  "description": "Quote source: none, or an explicit executable that prints one JSON quote.",
+                  "enum": [
+                    "none",
+                    "command"
+                  ],
+                  "type": "string"
+                },
+                "quote_refresh_ms": {
+                  "default": 60000,
+                  "description": "Reuse a cached quote younger than this; zero always refreshes on paste.",
+                  "maximum": 86400000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "quote_timeout_ms": {
+                  "default": 2000,
+                  "description": "Quote lookup time limit in milliseconds.",
+                  "maximum": 30000,
+                  "minimum": 100,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "law": {
+          "additionalProperties": false,
+          "description": "Legal citation metadata and Bluebook-style case-name italics scoped to recognized ranges.",
+          "properties": {
+            "disabled": {
+              "default": [],
+              "description": "Member registry IDs turned off individually.",
+              "items": {
+                "enum": [
+                  "provider.builtin.classifier",
+                  "provider.law.citation",
+                  "modifier.citation.italicize",
+                  "renderer.citation.case_italic"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Enable the Law pack; unset uses the default.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "settings": {
+              "additionalProperties": false,
+              "properties": {
+                "jurisdiction": {
+                  "default": "us",
+                  "description": "Jurisdiction recorded on law.citation claims.",
+                  "enum": [
+                    "us",
+                    "us-federal",
+                    "us-state"
+                  ],
+                  "type": "string"
+                },
+                "style": {
+                  "default": "bluebook",
+                  "description": "Citation style recorded on law.citation claims.",
+                  "enum": [
+                    "bluebook"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "paste": {
+      "additionalProperties": false,
       "properties": {
         "default_chord": {
           "default": "CTRL V",
@@ -2824,6 +3485,7 @@
       "type": "object"
     },
     "performance": {
+      "additionalProperties": false,
       "properties": {
         "hotkey_to_bezel_p95_ms": {
           "default": 100,
@@ -2850,8 +3512,10 @@
       "type": "object"
     },
     "plugins": {
+      "additionalProperties": false,
       "properties": {
         "color_convert": {
+          "additionalProperties": false,
           "properties": {
             "enabled": {
               "default": false,
@@ -2885,6 +3549,7 @@
           "type": "object"
         },
         "image_convert": {
+          "additionalProperties": false,
           "properties": {
             "enabled": {
               "default": false,
@@ -2917,6 +3582,7 @@
           "type": "object"
         },
         "pdf_unlock": {
+          "additionalProperties": false,
           "properties": {
             "enabled": {
               "default": false,
@@ -2943,6 +3609,7 @@
           "type": "object"
         },
         "redact_secrets": {
+          "additionalProperties": false,
           "properties": {
             "enabled": {
               "default": false,
@@ -2961,6 +3628,7 @@
           "type": "object"
         },
         "strip_image_metadata": {
+          "additionalProperties": false,
           "properties": {
             "enabled": {
               "default": false,
@@ -2979,6 +3647,7 @@
           "type": "object"
         },
         "url_clean": {
+          "additionalProperties": false,
           "properties": {
             "enabled": {
               "default": false,
@@ -3000,6 +3669,7 @@
       "type": "object"
     },
     "position": {
+      "additionalProperties": false,
       "properties": {
         "anchor": {
           "default": "center",
@@ -3034,7 +3704,82 @@
       },
       "type": "object"
     },
+    "providers": {
+      "additionalProperties": false,
+      "properties": {
+        "external": {
+          "default": [],
+          "description": "Configured external metadata providers, disabled by default.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "args": {
+                "default": [],
+                "description": "Arguments passed to the executable.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "claim_keys": {
+                "default": [],
+                "description": "Claim keys the provider may produce and receives in its request.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "command": {
+                "default": "",
+                "description": "Executable path or command name, invoked without a shell.",
+                "type": "string"
+              },
+              "enabled": {
+                "default": false,
+                "description": "Allow this external metadata provider to run.",
+                "type": "boolean"
+              },
+              "id": {
+                "default": "",
+                "description": "Stable identifier used in metadata claim provenance.",
+                "type": "string"
+              },
+              "input_bytes": {
+                "default": 262144,
+                "description": "Maximum serialized provider input size in bytes.",
+                "maximum": 16777216,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "output_bytes": {
+                "default": 65536,
+                "description": "Maximum serialized provider output size in bytes.",
+                "maximum": 16777216,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "timeout_ms": {
+                "default": 250,
+                "description": "Maximum provider runtime in milliseconds.",
+                "maximum": 600000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "version": {
+                "default": "1",
+                "description": "Provider version used to invalidate cached claims.",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "settings": {
+      "additionalProperties": false,
       "properties": {
         "background": {
           "default": "theme",
@@ -3067,6 +3812,7 @@
       "type": "object"
     },
     "shadow": {
+      "additionalProperties": false,
       "properties": {
         "blur": {
           "default": 12,
@@ -3110,6 +3856,7 @@
       "type": "object"
     },
     "stats": {
+      "additionalProperties": false,
       "properties": {
         "enabled": {
           "default": false,
@@ -3127,6 +3874,7 @@
       "type": "object"
     },
     "theme": {
+      "additionalProperties": false,
       "properties": {
         "font_mono": {
           "default": "",
@@ -3142,6 +3890,7 @@
       "type": "object"
     },
     "transforms": {
+      "additionalProperties": false,
       "properties": {
         "bezel_key": {
           "default": "",
@@ -3160,6 +3909,7 @@
           "default": [],
           "description": "Custom script transforms; executable scripts are disabled by default.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "args": {
                 "default": [],
@@ -3272,6 +4022,7 @@
       "type": "object"
     },
     "tray": {
+      "additionalProperties": false,
       "properties": {
         "display_len": {
           "default": 40,
@@ -3296,6 +4047,7 @@
       "type": "object"
     },
     "ui": {
+      "additionalProperties": false,
       "properties": {
         "hints": {
           "default": [
@@ -3317,9 +4069,22 @@
             }
           ],
           "description": "Ordered bezel footer hints, referencing key actions or literal keycaps.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "keys": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "type": "array"
         },
         "keys": {
+          "additionalProperties": false,
           "properties": {
             "cancel": {
               "default": "ESCAPE",
@@ -3375,6 +4140,7 @@
           "type": "object"
         },
         "labels": {
+          "additionalProperties": false,
           "default": {
             "cancel": "cancel",
             "chars_meta": "{n} {unit}",
@@ -3405,9 +4171,93 @@
             "tabs_meta": "{n} {unit}"
           },
           "description": "User-facing text and format strings displayed in the bezel.",
-          "type": "array"
+          "properties": {
+            "cancel": {
+              "type": "string"
+            },
+            "chars_meta": {
+              "type": "string"
+            },
+            "close": {
+              "type": "string"
+            },
+            "empty_entry": {
+              "type": "string"
+            },
+            "image_meta": {
+              "type": "string"
+            },
+            "kind": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "empty": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "whitespace": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "lines_meta": {
+              "type": "string"
+            },
+            "newer": {
+              "type": "string"
+            },
+            "newlines_meta": {
+              "type": "string"
+            },
+            "older": {
+              "type": "string"
+            },
+            "paste": {
+              "type": "string"
+            },
+            "position": {
+              "type": "string"
+            },
+            "release_to_paste": {
+              "type": "string"
+            },
+            "spaces_meta": {
+              "type": "string"
+            },
+            "sticky": {
+              "type": "string"
+            },
+            "tabs_meta": {
+              "type": "string"
+            }
+          },
+          "type": "object"
         },
         "style": {
+          "additionalProperties": false,
           "properties": {
             "density": {
               "default": "comfortable",
@@ -3439,5 +4289,7 @@
     }
   },
   "title": "flycut-rs configuration",
-  "type": "object"
+  "type": "object",
+  "x-config-version": 2,
+  "x-registry-version": 1
 }

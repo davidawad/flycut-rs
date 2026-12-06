@@ -68,6 +68,9 @@ fn entries(texts: &[&str]) -> Vec<Entry> {
     texts
         .iter()
         .map(|text| Entry {
+            id: Default::default(),
+            revision: 1,
+            metadata: Default::default(),
             text: (*text).into(),
             captured_at_ms: 0,
             favorite: false,

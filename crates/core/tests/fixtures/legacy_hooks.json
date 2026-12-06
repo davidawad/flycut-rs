@@ -1,0 +1,10 @@
+{
+  "protocol": 1,
+  "envelope": {"event": "pre_copy", "kind": "text", "mime": "text/plain", "uti": null, "size": 3, "name": null, "path": null, "text": "abc", "source_app": "Browser", "window_class": "browser-window", "secret_hint": false},
+  "replies": [
+    {"reply": {"action": "keep"}, "outcome": "keep", "text": "abc"},
+    {"reply": {"action": "replace", "text": "new text"}, "outcome": "keep", "text": "new text"},
+    {"reply": {"action": "drop"}, "outcome": "drop"},
+    {"reply": {"action": "unknown"}, "outcome": "keep", "text": "abc"}
+  ]
+}

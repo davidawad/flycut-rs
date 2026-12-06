@@ -49,6 +49,7 @@
     "section_gap": 8,
     "shadow": true,
     "show_hints": true,
+    "show_modifier_hint": true,
     "show_kind_chip": true,
     "show_meta": true,
     "show_position": true,
@@ -73,6 +74,7 @@
     "selection": "theme",
     "surface": "theme"
   },
+  "config_version": 2,
   "fonts": {
     "body": {
       "family": "theme",
@@ -145,6 +147,18 @@
     "max_entries": 100,
     "redact_secrets": true
   },
+  "modifiers": {
+    "enabled": false,
+    "items": [
+      { "id": "code.pretty", "enabled": true, "slot": "format", "when_kind": [], "when_subtype": [], "when_metadata": [], "pipeline": [], "required": false },
+      { "id": "url.complete_scheme", "enabled": true, "slot": "format", "when_kind": [], "when_subtype": [], "when_metadata": [], "pipeline": [], "required": false }
+    ],
+    "release_policy": "paste",
+    "slots": [
+      { "id": "format", "key": "shift", "mode": "exclusive", "selection_policy": "reset", "allow_chord_modifier": true }
+    ]
+  },
+  "packs": {},
   "paste": {
     "default_chord": "CTRL V",
     "set_primary": true,
@@ -200,6 +214,9 @@
     "monitor": "focused",
     "x_offset": 0,
     "y_offset": 0
+  },
+  "providers": {
+    "external": []
   },
   "settings": {
     "background": "theme",

@@ -44,6 +44,7 @@ use crate::{
     clipboard::ClipboardHandle,
     paste::{synthesize_after_unmap, WaylandKeyboard},
     wayland_loop::{self, Mailbox},
+    KeyReport,
 };
 
 /// XKB modifier index of Shift; it is index 0 in every XKB keymap.
@@ -292,6 +293,20 @@ pub fn spawn(
     clipboard: ClipboardHandle,
     on_input: impl FnMut(Input) + Send + 'static,
 ) -> Result<FrontendHandle, FrontendError> {
+    spawn_with_keys(config, clipboard, on_input, |_| {})
+}
+
+/// Start the frontend and also forward raw [`KeyReport`]s while the bezel is
+/// mapped, for live modifier tracking.
+///
+/// # Errors
+/// Returns an error when the compositor lacks layer-shell, shm, or a seat.
+pub fn spawn_with_keys(
+    config: &Config,
+    clipboard: ClipboardHandle,
+    on_input: impl FnMut(Input) + Send + 'static,
+    on_key: impl FnMut(KeyReport) + Send + 'static,
+) -> Result<FrontendHandle, FrontendError> {
     let (mailbox, inbox) = wayland_loop::mailbox()
         .map_err(|error| FrontendError(format!("creating frontend mailbox: {error}")))?;
     let config = config.clone();
@@ -300,7 +315,7 @@ pub fn spawn(
         .name("flycut-frontend".into())
         .spawn(move || {
             let (mut queue, mut frontend) =
-                match Frontend::connect(&config, clipboard, Box::new(on_input)) {
+                match Frontend::connect(&config, clipboard, Box::new(on_input), Box::new(on_key)) {
                     Ok(started) => {
                         let _ = ready_tx.send(Ok(()));
                         started
@@ -359,6 +374,7 @@ struct Frontend {
     hotkey_holds_shift: bool,
     clipboard: ClipboardHandle,
     on_input: Box<dyn FnMut(Input) + Send>,
+    on_key: Box<dyn FnMut(KeyReport) + Send>,
 }
 
 impl Frontend {
@@ -366,6 +382,7 @@ impl Frontend {
         config: &Config,
         clipboard: ClipboardHandle,
         on_input: Box<dyn FnMut(Input) + Send>,
+        on_key: Box<dyn FnMut(KeyReport) + Send>,
     ) -> Result<(wayland_client::EventQueue<Self>, Self), FrontendError> {
         let connection = Connection::connect_to_env()
             .map_err(|error| FrontendError(format!("connecting to Wayland: {error}")))?;
@@ -404,6 +421,7 @@ impl Frontend {
             config: config.clone(),
             clipboard,
             on_input,
+            on_key,
         };
         queue
             .roundtrip(&mut frontend)
@@ -548,6 +566,12 @@ impl Frontend {
         }
     }
 
+    fn key_report(&mut self, report: KeyReport) {
+        if self.bezel.is_some() {
+            (self.on_key)(report);
+        }
+    }
+
     /// A click on the panel pastes; a click beside it closes.
     fn click(&mut self) {
         let Some(layout) = self.layout else {
@@ -642,9 +666,24 @@ impl Dispatch2<WlKeyboard, Frontend> for KeyboardData {
         match event {
             wl_keyboard::Event::Key {
                 key,
-                state: WEnum::Value(KeyState::Pressed),
+                state: WEnum::Value(key_state),
+                time,
                 ..
             } => {
+                // Seat v10 compositor-side repeats are not edges.
+                let pressed = match key_state {
+                    KeyState::Pressed => true,
+                    KeyState::Released => false,
+                    _ => return,
+                };
+                state.key_report(KeyReport::Key {
+                    code: key,
+                    pressed,
+                    time,
+                });
+                if !pressed {
+                    return;
+                }
                 if let Some(input) = state.keyboard_input.key_with_bindings(
                     key,
                     true,
@@ -664,8 +703,19 @@ impl Dispatch2<WlKeyboard, Frontend> for KeyboardData {
                 }
             }
             wl_keyboard::Event::Keymap { fd, .. } => drop(fd),
-            wl_keyboard::Event::Enter { .. } => state.keyboard_input.enter(),
+            wl_keyboard::Event::Enter { keys, .. } => {
+                state.keyboard_input.enter();
+                state.key_report(KeyReport::Enter {
+                    keys: enter_keys(&keys),
+                });
+            }
+            wl_keyboard::Event::Leave { .. } => state.key_report(KeyReport::Lost {
+                reason: "keyboard focus left the bezel",
+            }),
             wl_keyboard::Event::Modifiers { mods_depressed, .. } => {
+                state.key_report(KeyReport::Modifiers {
+                    depressed: mods_depressed,
+                });
                 if let Some(input) = state.keyboard_input.modifiers(mods_depressed) {
                     state.input(input);
                 }
@@ -673,6 +723,16 @@ impl Dispatch2<WlKeyboard, Frontend> for KeyboardData {
             _ => {}
         }
     }
+}
+
+/// Evdev codes from a `wl_keyboard.enter` keys array (native-endian `u32`s).
+#[must_use]
+pub fn enter_keys(keys: &[u8]) -> Vec<u32> {
+    keys.as_chunks::<4>()
+        .0
+        .iter()
+        .map(|bytes| u32::from_ne_bytes(*bytes))
+        .collect()
 }
 
 /// Read the evdev code assigned to XKB's Return key from a compositor keymap.

@@ -216,6 +216,9 @@ fn xvfb_clipboard_cycle_and_paste_round_trip() {
 
 fn entry(text: &str) -> Entry {
     Entry {
+        id: Default::default(),
+        revision: 1,
+        metadata: Default::default(),
         text: text.into(),
         captured_at_ms: 0,
         favorite: false,

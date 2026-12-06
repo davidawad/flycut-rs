@@ -67,6 +67,7 @@ fn schema_and_defaults_cover_every_typed_key() {
                 );
             }
             Kind::List => assert_eq!(schema_node["type"], "array", "{}", key.path),
+            Kind::Object => assert_eq!(schema_node["type"], "object", "{}", key.path),
             Kind::StringList => {
                 assert_eq!(schema_node["type"], "array", "{}", key.path);
                 assert_eq!(schema_node["items"]["type"], "string", "{}", key.path);

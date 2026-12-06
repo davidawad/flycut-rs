@@ -109,7 +109,24 @@ async fn post_request(
             state.cors,
         );
     }
+    let id = request.get("id").cloned();
+    let request = match flycut_core::service::parse_value(request) {
+        Ok(request) => request,
+        Err(error) => {
+            let response = flycut_core::api::Response::error(id, error);
+            return cors(
+                (
+                    axum::http::StatusCode::BAD_REQUEST,
+                    axum::Json(serde_json::to_value(response).unwrap_or_default()),
+                )
+                    .into_response(),
+                state.cors,
+            );
+        }
+    };
+    let correlation = request.id.clone();
     let response = tokio::task::spawn_blocking(move || {
+        let request = serde_json::to_value(&request).map_err(|error| error.to_string())?;
         crate::send_request(&request).map_err(|error| error.to_string())
     })
     .await;
@@ -117,7 +134,14 @@ async fn post_request(
         .ok()
         .and_then(Result::ok)
         .and_then(|response| serde_json::from_str::<Value>(&response).ok())
-        .unwrap_or_else(|| serde_json::json!({"version": 1, "error": "daemon request failed"}));
+        .unwrap_or_else(|| {
+            let error = flycut_core::api::ApiError::new(
+                flycut_core::api::ErrorCode::Unavailable,
+                "daemon request failed",
+            );
+            serde_json::to_value(flycut_core::api::Response::error(correlation, error))
+                .unwrap_or_default()
+        });
     cors(
         (axum::http::StatusCode::OK, axum::Json(json)).into_response(),
         state.cors,
@@ -137,6 +161,7 @@ async fn options(
 async fn events(
     axum::extract::State(state): axum::extract::State<State>,
     headers: axum::http::HeaderMap,
+    axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
     upgrade: axum::extract::WebSocketUpgrade,
 ) -> axum::response::Response {
     use axum::response::IntoResponse as _;
@@ -147,11 +172,16 @@ async fn events(
         );
     }
     let cors_enabled = state.cors;
-    cors(upgrade.on_upgrade(stream_events), cors_enabled)
+    let cursor = query.get("cursor").cloned();
+    cors(
+        upgrade.on_upgrade(move |socket| stream_events(socket, cursor)),
+        cors_enabled,
+    )
 }
 
-async fn stream_events(mut socket: axum::extract::ws::WebSocket) {
-    let receiver = crate::subscribe_events();
+/// Relay the daemon's sequenced event stream, resuming after `cursor` when given.
+async fn stream_events(mut socket: axum::extract::ws::WebSocket, cursor: Option<String>) {
+    let receiver = crate::subscribe_events(cursor);
     loop {
         match receiver.try_recv() {
             Ok(event) => {

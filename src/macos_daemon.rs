@@ -12,11 +12,15 @@ use std::{
 };
 
 use flycut_core::{
-    api::{Request as ApiRequest, Response as ApiResponse, API_VERSION},
+    api::{Request as ApiRequest, API_VERSION},
     bezel::{Bezel, Effect, Input, State, Step},
     config::Config,
+    events::{EventLog, MAX_PAGE},
     history::History,
     hooks::{apply_hooks, entry_view, HookEvent, HookOutcome},
+    input::MacFlagsAdapter,
+    paste::{PasteContent, RecordStore},
+    registry::Platform as LivePlatform,
 };
 use flycut_macos::{
     parse_hotkey, HotKeyChord, MacHotKey, MacPlatform, MacStatusItem, NamedKey, PasteboardItem,
@@ -25,6 +29,8 @@ use flycut_macos::{
 use flycut_ui::{Appearance, Platform, Theme};
 use objc2::MainThreadMarker;
 use serde_json::{json, Value};
+
+use crate::live_glue::LiveBezel;
 
 static NATIVE_EVENTS: OnceLock<Sender<Event>> = OnceLock::new();
 
@@ -162,6 +168,7 @@ enum Event {
     Subscribe {
         events: Sender<Value>,
         reply: Sender<Value>,
+        cursor: Option<String>,
     },
     Hotkey,
     Key {
@@ -169,6 +176,11 @@ enum Event {
         flags: u64,
     },
     ModifiersReleased,
+    /// A raw `flagsChanged` report for live modifier edge tracking.
+    Flags {
+        flags: u64,
+        at_ms: u64,
+    },
     Cancel,
     Menu(StatusMenuAction),
 }
@@ -188,6 +200,12 @@ extern "C" fn modifiers_released() {
 extern "C" fn key_pressed(key_code: u16, flags: u64) {
     if let Some(events) = NATIVE_EVENTS.get() {
         let _ = events.send(Event::Key { key_code, flags });
+    }
+}
+
+extern "C" fn flags_changed(flags: u64, at_ms: u64) {
+    if let Some(events) = NATIVE_EVENTS.get() {
+        let _ = events.send(Event::Flags { flags, at_ms });
     }
 }
 
@@ -236,6 +254,7 @@ pub(crate) fn daemon() -> Result<()> {
         modifiers_released,
         escape_pressed,
         key_pressed,
+        flags_changed,
     )?;
     let mut pasteboard = PasteboardWatcher::new(mtm);
     let platform = MacPlatform::new(mtm, &config);
@@ -258,7 +277,13 @@ pub(crate) fn daemon() -> Result<()> {
     let bezel = Bezel::new(config.bezel.wraparound)
         .with_unheld(config.bezel.unheld)
         .with_stealth(config.bezel.stealth);
+    let live = crate::live_glue::start(&config, LivePlatform::Macos, "macos")
+        .map(|live| LiveBezel::new(live, MacFlagsAdapter::new(0), "macos"));
+    let mut records = crate::live_glue::record_store();
+    crate::live_glue::prune_records(&mut records, &history);
     let mut daemon = Daemon {
+        live,
+        records,
         config,
         events: events.clone(),
         chord,
@@ -267,7 +292,10 @@ pub(crate) fn daemon() -> Result<()> {
         platform,
         status_item,
         subscribers: Vec::new(),
+        provider_cache: flycut_core::providers::ProviderCache::default(),
+        event_log: EventLog::default(),
     };
+    daemon.event_log.seed(daemon.history.entries());
     tracing::info!("macOS pasteboard watcher, Carbon hotkey and NSPanel bezel running");
 
     let mut last_theme_check = Instant::now();
@@ -359,6 +387,7 @@ fn serve(mut stream: UnixStream, events: &Sender<Event>) -> Result<()> {
         events.send(Event::Subscribe {
             events: event_sender,
             reply,
+            cursor: request["params"]["cursor"].as_str().map(str::to_owned),
         })?;
         writeln!(stream, "{}", response.recv()?)?;
         for event in event_receiver {
@@ -381,6 +410,10 @@ struct Daemon {
     platform: MacPlatform,
     status_item: MacStatusItem,
     subscribers: Vec<Sender<Value>>,
+    event_log: EventLog,
+    live: Option<LiveBezel<MacFlagsAdapter>>,
+    records: RecordStore,
+    provider_cache: flycut_core::providers::ProviderCache,
 }
 
 impl Daemon {
@@ -422,24 +455,25 @@ impl Daemon {
         match event {
             Event::Control { request, reply } => {
                 if request.get("version").is_some() {
-                    let result = match serde_json::from_value::<ApiRequest>(request) {
-                        Ok(api_request) if api_request.version == API_VERSION => {
-                            match self.api(&api_request.method, &api_request.params) {
-                                Ok(result) => serde_json::to_value(ApiResponse::success(&api_request, result))
-                                    .unwrap_or_else(|_| json!({"version": API_VERSION, "error": "response serialization failed"})),
-                                Err(error) => serde_json::to_value(ApiResponse::failure(&api_request, error.to_string()))
-                                    .unwrap_or_else(|_| json!({"version": API_VERSION, "error": "request failed"})),
+                    let context = crate::service_context(&self.config);
+                    let config = self.config.clone();
+                    let result = flycut_core::service::handle_value_with(
+                        &context,
+                        &config,
+                        request,
+                        |method, params| {
+                            let result = self.api(method, params);
+                            if result.is_ok()
+                                && matches!(
+                                    method,
+                                    "history.delete" | "history.favorite" | "history.clear"
+                                )
+                            {
+                                self.broadcast("state", 0);
                             }
-                        }
-                        Ok(api_request) => serde_json::to_value(ApiResponse::failure(
-                            &api_request,
-                            "unsupported API version",
-                        ))
-                        .unwrap_or_else(
-                            |_| json!({"version": API_VERSION, "error": "unsupported API version"}),
-                        ),
-                        Err(_) => json!({"version": API_VERSION, "error": "invalid API request"}),
-                    };
+                            result
+                        },
+                    );
                     let _ = reply.send(result);
                     return Ok(false);
                 }
@@ -468,9 +502,12 @@ impl Daemon {
                 self.paste_ready(index, text)?;
             }
             Event::PastePrepared { text: None, .. } => {}
-            Event::Subscribe { events, reply } => {
-                self.subscribers.push(events);
-                let _ = reply.send(json!({"version": API_VERSION, "result": {"subscribed": true}}));
+            Event::Subscribe {
+                events,
+                reply,
+                cursor,
+            } => {
+                self.subscribe(events, &reply, cursor.as_deref());
             }
             Event::Hotkey => {
                 tracing::debug!(state = ?self.bezel.state(), "macOS hotkey pressed");
@@ -487,6 +524,7 @@ impl Daemon {
             Event::ModifiersReleased => {
                 self.input(Input::ModifiersReleased)?;
             }
+            Event::Flags { flags, at_ms } => self.live_flags(flags, at_ms),
             Event::Cancel => {
                 self.bezel.hide();
                 self.hide()?;
@@ -500,6 +538,7 @@ impl Daemon {
                 self.status_item.update_history(self.history.entries());
                 self.bezel.hide();
                 self.hide()?;
+                self.broadcast("state", 0);
             }
             Event::Menu(StatusMenuAction::Quit) => return Ok(true),
         }
@@ -518,6 +557,7 @@ impl Daemon {
                 self.history = History::new();
                 crate::persist_history(&self.history)?;
                 self.hide()?;
+                self.broadcast("state", 0);
                 json!({"cleared": true})
             }
             "show" | "prev" => {
@@ -559,6 +599,10 @@ impl Daemon {
             )?))?,
             "delete" => self.input(Input::Delete)?,
             "paste" => self.input(Input::Commit)?,
+            "paste_record" => json!({
+                "enabled": self.live.is_some(),
+                "record": self.live.as_ref().and_then(|live| live.last_paste.as_ref()),
+            }),
             "favorite" => {
                 let index = usize::try_from(payload["index"].as_u64().unwrap_or_default())?;
                 let favorite = self
@@ -574,7 +618,58 @@ impl Daemon {
         })
     }
 
+    /// Serve the paste record operations, or `None` for any other method.
+    fn records_api(&mut self, method: &str, params: &Value) -> Option<Result<Value>> {
+        if method.starts_with("paste.record") {
+            // History changes persist from many paths; prune before records are read.
+            crate::live_glue::prune_records(&mut self.records, &self.history);
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| {
+                u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+            });
+        self.records
+            .serve(method, params, now)
+            .map(|result| result.map_err(Into::into))
+    }
+
+    fn subscribe(&mut self, events: Sender<Value>, reply: &Sender<Value>, cursor: Option<&str>) {
+        let mut backlog = Vec::new();
+        if let Some(mut cursor) = cursor.map(str::to_owned) {
+            loop {
+                match self.event_log.since(Some(&cursor), MAX_PAGE) {
+                    Ok(batch) => {
+                        backlog.extend(batch.events);
+                        cursor = batch.cursor;
+                        if !batch.more {
+                            break;
+                        }
+                    }
+                    Err(error) => {
+                        let response = flycut_core::api::Response::error(None, error);
+                        let _ = reply.send(serde_json::to_value(response).unwrap_or_default());
+                        return;
+                    }
+                }
+            }
+        }
+        let _ = reply.send(json!({"version": API_VERSION, "result": {"subscribed": true, "cursor": self.event_log.head_cursor()}}));
+        for event in backlog {
+            if events
+                .send(serde_json::to_value(event).unwrap_or_default())
+                .is_err()
+            {
+                return;
+            }
+        }
+        self.subscribers.push(events);
+    }
+
     fn api(&mut self, method: &str, params: &Value) -> Result<Value> {
+        if let Some(result) = self.records_api(method, params) {
+            return result;
+        }
         Ok(match method {
             "history.list" | "mcp.resources.recent" => {
                 let limit = params["limit"].as_u64().unwrap_or(100).min(500) as usize;
@@ -630,6 +725,7 @@ impl Daemon {
                 json!({"copied": recorded})
             }
             "paste.entry" => self.paste(api_index(params)?)?,
+            "events.since" => self.event_log.since_params(params)?,
             "history.delete" => {
                 let removed = self.history.remove(api_index(params)?).is_some();
                 if removed {
@@ -663,6 +759,9 @@ impl Daemon {
                 let entries = self.history.entries();
                 json!({"entries": entries.len(), "favorites": entries.iter().filter(|entry| entry.favorite).count(), "images": entries.iter().filter(|entry| entry.image.is_some()).count(), "text_bytes": entries.iter().map(|entry| entry.text.len()).sum::<usize>()})
             }
+            "bezel.state" => {
+                crate::live_glue::bezel_state(self.bezel.state(), &self.history, self.live.as_ref())
+            }
             _ => return Err(format!("unknown API method: {method}").into()),
         })
     }
@@ -695,6 +794,7 @@ impl Daemon {
                 self.history.remove(index);
                 crate::persist_history(&self.history)?;
                 self.status_item.update_history(self.history.entries());
+                self.broadcast("state", 0);
                 if matches!(self.bezel.state(), State::Visible { .. }) {
                     self.render();
                 } else {
@@ -710,6 +810,7 @@ impl Daemon {
                 let updated = self.history.set_favorite(index, !favorite);
                 crate::persist_history(&self.history)?;
                 self.status_item.update_history(self.history.entries());
+                self.broadcast("state", 0);
                 if matches!(self.bezel.state(), State::Visible { .. }) {
                     self.render();
                 }
@@ -722,9 +823,47 @@ impl Daemon {
         Ok(json!({"effect": format!("{effect:?}")}))
     }
 
+    /// Start, re-select, or end the live modifier session to match the bezel.
+    fn sync_live(&mut self) {
+        let Some(live) = self.live.as_mut() else {
+            return;
+        };
+        let selected = match self.bezel.state() {
+            State::Visible { selected, .. } => self.history.entries().get(selected),
+            State::Hidden => None,
+        };
+        live.sync(selected, || {
+            let adapter = MacFlagsAdapter::new(flycut_macos::current_modifier_flags());
+            let held = adapter.held().to_vec();
+            (adapter, held)
+        });
+    }
+
+    /// Feed a `flagsChanged` report to the live session and redraw on a new preview.
+    fn live_flags(&mut self, flags: u64, at_ms: u64) {
+        let Some(live) = self.live.as_mut() else {
+            return;
+        };
+        let State::Visible { selected, .. } = self.bezel.state() else {
+            return;
+        };
+        let Some(entry) = self.history.entries().get(selected) else {
+            return;
+        };
+        let adapted = live.adapter.flags_changed(flags, at_ms);
+        if live.apply(entry, &adapted) {
+            self.render();
+        }
+    }
+
     fn render(&mut self) {
+        self.sync_live();
         if let State::Visible { selected, .. } = self.bezel.state() {
-            if let Some(mut entry) = self.history.entries().get(selected).cloned() {
+            if let Some(entry) = self.history.entries().get(selected) {
+                let mut entry = self
+                    .live
+                    .as_ref()
+                    .map_or_else(|| entry.clone(), |live| live.display(entry));
                 if let Some(image) = entry.image.as_mut() {
                     let store =
                         flycut_core::image_store::ImageStore::new(crate::data_dir().join("images"));
@@ -753,6 +892,7 @@ impl Daemon {
     }
 
     fn hide(&mut self) -> Result<()> {
+        self.sync_live();
         self.platform.hide_bezel().map_err(Into::into)
     }
 
@@ -760,6 +900,60 @@ impl Daemon {
         let Some(entry) = self.history.entries().get(index).cloned() else {
             return Ok(json!({"effect": "None"}));
         };
+        if let Some(mut output) = self.live.as_mut().and_then(|live| live.commit(&entry)) {
+            match &output.content {
+                PasteContent::Formats(formats) => {
+                    // The reviewed plan is pasted as previewed: plain text plus
+                    // its rich formats, without the base-path paste pipeline.
+                    let formats: Vec<(String, String)> = formats
+                        .iter()
+                        .map(|format| (format.mime.clone(), format.data.clone()))
+                        .collect();
+                    let text = output.plain_text().unwrap_or_default().to_owned();
+                    self.history
+                        .pasted(index, self.config.history.paste_moves_to_top);
+                    crate::persist_history(&self.history)?;
+                    self.status_item.update_history(self.history.entries());
+                    self.hide()?;
+                    self.broadcast("paste", index);
+                    self.platform.set_formats_clipboard(&formats)?;
+                    self.platform
+                        .paste_current_clipboard(Duration::from_millis(
+                            self.config.paste.settle_delay_ms,
+                        ))?;
+                    if let Some(live) = self.live.as_mut() {
+                        live.finish(&mut output, &mut self.records);
+                    }
+                    let config = self.config.clone();
+                    thread::spawn(move || {
+                        let view = flycut_core::hooks::HookEntry {
+                            text: &text,
+                            mime: Some("text/plain"),
+                            image_ref: None,
+                            source_app: None,
+                            window_class: None,
+                            secret_hint: false,
+                        };
+                        let _ = apply_hooks(&config, HookEvent::PostPaste, &view);
+                    });
+                    return Ok(json!({"paste": "planned"}));
+                }
+                PasteContent::Blocked => {
+                    if let Some(live) = self.live.as_mut() {
+                        live.finish(&mut output, &mut self.records);
+                    }
+                    tracing::warn!("a required modifier step failed; paste blocked");
+                    self.hide()?;
+                    return Ok(json!({"paste": "blocked"}));
+                }
+                // Nothing toggled: the base path below re-offers the entry unchanged.
+                PasteContent::Base => {
+                    if let Some(live) = self.live.as_mut() {
+                        live.finish(&mut output, &mut self.records);
+                    }
+                }
+            }
+        }
         self.hide()?;
         let config = self.config.clone();
         let events = self.events.clone();
@@ -998,6 +1192,21 @@ impl Daemon {
             self.config.history.remove_duplicates,
         );
         if recorded {
+            if let Some(id) = self.history.entries().first().map(|entry| entry.id.clone()) {
+                if let Some(entry) = self.history.entry_mut(&id) {
+                    flycut_core::packs::enrich_capture(
+                        entry,
+                        &self.config,
+                        source_app.as_deref(),
+                        flycut_core::registry::Platform::Macos,
+                    );
+                    flycut_core::providers::enrich_external(
+                        entry,
+                        &self.config.providers.external,
+                        &mut self.provider_cache,
+                    );
+                }
+            }
             crate::persist_history(&self.history)?;
             self.status_item.update_history(self.history.entries());
             let config = self.config.clone();
@@ -1273,10 +1482,30 @@ impl Daemon {
     }
 
     fn broadcast(&mut self, event: &str, index: usize) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| {
+                u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+            });
+        let mut fresh = self.event_log.observe(self.history.entries(), now);
+        if event == "paste" {
+            let position = if self.config.history.paste_moves_to_top {
+                0
+            } else {
+                index
+            };
+            if let Some(entry) = self.history.entries().get(position) {
+                fresh.push(self.event_log.record_paste(entry, position, now));
+            }
+        }
+        let values: Vec<Value> = fresh
+            .iter()
+            .map(|event| serde_json::to_value(event).unwrap_or_default())
+            .collect();
         self.subscribers.retain(|subscriber| {
-            subscriber
-                .send(json!({"version": API_VERSION, "event": event, "index": index}))
-                .is_ok()
+            values
+                .iter()
+                .all(|value| subscriber.send(value.clone()).is_ok())
         });
     }
 }

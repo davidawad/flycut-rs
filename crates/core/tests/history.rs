@@ -1,4 +1,6 @@
-use flycut_core::history::{FileEntry, History, ImageEntry};
+use flycut_core::history::{
+    ClaimProvider, ClaimStatus, EntryMetadata, FileEntry, History, ImageEntry, MetadataClaim,
+};
 
 #[test]
 fn ordinary_captures_keep_a_recent_image_until_the_history_limit_is_reached() {
@@ -200,4 +202,131 @@ fn paste_promotes_selected_entry_and_remove_is_checked() {
         history.remove(0).map(|entry| entry.text),
         Some("one".into())
     );
+}
+
+#[test]
+fn legacy_history_migrates_with_stable_identity_and_empty_metadata() {
+    let legacy = r#"{"entries":[{"text":"legacy text","captured_at_ms":7,"favorite":false,"image":null,"file":null,"representations":[{"mime":"text/html","path":"rich.payload","size_bytes":5}]},{"text":"legacy image","captured_at_ms":8,"favorite":true,"image":{"hash":"abc","mime":"image/png","width":1,"height":1,"size_bytes":3},"file":null,"representations":[]},{"text":"legacy-file.txt","captured_at_ms":9,"favorite":false,"image":null,"file":{"paths":["/tmp/legacy-file.txt"],"name":"legacy-file.txt","kind":"Text","size_bytes":12},"representations":[]}] }"#;
+    let mut history: History = serde_json::from_str(legacy).expect("legacy history migrates");
+    assert_eq!(history.entries()[0].text, "legacy text");
+    assert_eq!(history.entries()[1].image.as_ref().unwrap().hash, "abc");
+    assert_eq!(history.entries()[0].representations[0].mime, "text/html");
+    assert_eq!(
+        history.entries()[2].file.as_ref().unwrap().paths,
+        ["/tmp/legacy-file.txt"]
+    );
+    assert_ne!(history.entries()[0].id, history.entries()[1].id);
+    assert_eq!(history.entries()[0].revision, 1);
+    assert_eq!(history.entries()[0].metadata, EntryMetadata::default());
+    let id = history.entries()[0].id.clone();
+    history.set_favorite(0, true);
+    history.pasted(1, true);
+    assert_eq!(
+        history.entries()[1].id,
+        id,
+        "reorder and favorite preserve identity"
+    );
+}
+
+#[test]
+fn content_revisions_stale_claims_but_favorites_do_not() {
+    let mut history = History::new();
+    history.capture("https://example.test".into(), 1, 4, true);
+    let id = history.entries()[0].id.clone();
+    history
+        .entry_mut(&id)
+        .unwrap()
+        .add_claim(MetadataClaim {
+            key: "content.url".into(),
+            value: serde_json::json!({"canonical":"https://example.test","bare":false}),
+            confidence: Some(0.9),
+            provider: ClaimProvider {
+                id: "builtin.url".into(),
+                version: "1".into(),
+            },
+            observed_at_ms: 2,
+            status: ClaimStatus::Current,
+        })
+        .unwrap();
+    history.set_favorite(0, true);
+    assert_eq!(history.entries()[0].revision, 1);
+    history
+        .entry_mut(&id)
+        .unwrap()
+        .replace_text("https://other.test".into());
+    assert_eq!(history.entries()[0].id, id);
+    assert_eq!(history.entries()[0].revision, 2);
+    assert_eq!(
+        history.entries()[0].metadata.claims[0].status,
+        ClaimStatus::Stale
+    );
+}
+
+#[test]
+fn metadata_validation_rejects_bad_known_values_and_roundtrips_unknown_claims() {
+    let provider = ClaimProvider {
+        id: "external.test".into(),
+        version: "2".into(),
+    };
+    let mut history = History::new();
+    history.capture("kept entry".into(), 1, 4, true);
+    let id = history.entries()[0].id.clone();
+    let entry = history.entry_mut(&id).unwrap();
+    assert!(entry
+        .add_claim(MetadataClaim {
+            key: "content.url".into(),
+            value: serde_json::json!({"host":"missing canonical"}),
+            confidence: None,
+            provider: provider.clone(),
+            observed_at_ms: 3,
+            status: ClaimStatus::Current,
+        })
+        .is_err());
+    assert!(entry
+        .add_claim(MetadataClaim {
+            key: "content.url".into(),
+            value: serde_json::json!({"canonical":42}),
+            confidence: None,
+            provider: provider.clone(),
+            observed_at_ms: 3,
+            status: ClaimStatus::Current,
+        })
+        .is_err());
+    entry
+        .add_claim(MetadataClaim {
+            key: "future.custom".into(),
+            value: serde_json::json!({"version":9,"payload":[1,"x"]}),
+            confidence: Some(0.5),
+            provider,
+            observed_at_ms: 4,
+            status: ClaimStatus::Current,
+        })
+        .unwrap();
+    let encoded = serde_json::to_string(&history).unwrap();
+    let restored: History = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(restored.entries()[0].text, "kept entry");
+    assert_eq!(
+        restored.entries()[0].metadata.claims[0].key,
+        "future.custom"
+    );
+    assert_eq!(restored.entries()[0].metadata.claims[0].value["version"], 9);
+    let invalid = r#"{"key":"content.url","value":{"host":"missing canonical"},"provider":{"id":"p","version":"1"},"observed_at_ms":1,"status":"current"}"#;
+    assert!(serde_json::from_str::<MetadataClaim>(invalid).is_err());
+}
+
+#[test]
+fn provider_failure_is_a_diagnostic_and_does_not_drop_the_entry() {
+    let mut history = History::new();
+    history.capture("still usable".into(), 1, 4, true);
+    let id = history.entries()[0].id.clone();
+    history.entry_mut(&id).unwrap().record_provider_failure(
+        ClaimProvider {
+            id: "builtin.url".into(),
+            version: "1".into(),
+        },
+        "provider_failed".into(),
+        "timeout".into(),
+    );
+    assert_eq!(history.entries()[0].text, "still usable");
+    assert_eq!(history.entries()[0].metadata.diagnostics.len(), 1);
 }

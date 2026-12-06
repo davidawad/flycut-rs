@@ -41,7 +41,9 @@ struct SettingsApp {
 
 impl SettingsApp {
     fn load() -> Self {
-        let defaults = serde_json::to_value(Config::default()).unwrap_or_else(|_| json!({}));
+        let mut defaults = serde_json::to_value(Config::default()).unwrap_or_else(|_| json!({}));
+        // Pack sections are generated from manifests; their defaults are not in `Config::default()`.
+        defaults["packs"] = flycut_core::packs::defaults_value();
         let raw = std::fs::read(config_path())
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -107,11 +109,20 @@ impl SettingsApp {
         }
     }
 
+    /// Configured value at `path`; a missing key means the default applies.
+    fn current(&self, path: &str) -> Value {
+        let configured = path.split('.').fold(&self.raw, |node, part| &node[part]);
+        if configured.is_null() {
+            path.split('.')
+                .fold(&self.defaults, |node, part| &node[part])
+                .clone()
+        } else {
+            configured.clone()
+        }
+    }
+
     fn draw_setting(&mut self, ui: &mut egui::Ui, path: &str, kind: Kind, doc: &str) {
-        let current = path
-            .split('.')
-            .fold(&self.raw, |node, part| &node[part])
-            .clone();
+        let current = self.current(path);
         let mut changed = None;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
@@ -265,12 +276,23 @@ impl eframe::App for SettingsApp {
                 ui.horizontal(|ui| { ui.label("Search"); ui.text_edit_singleline(&mut self.search); ui.checkbox(&mut self.show_key_paths, "Show config keys"); });
                 ui.separator();
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    let sections: BTreeSet<_> = KEYS.iter().filter_map(|key| key.path.split('.').next()).collect();
+                    // The document version is managed by migration, not edited.
+                    let sections: BTreeSet<_> = KEYS.iter().filter(|key| key.path != "config_version").filter_map(|key| key.path.split('.').next()).collect();
                     for section in sections {
                         ui.collapsing(section, |ui| {
                             for key in KEYS.iter().filter(|key| key.path.split('.').next() == Some(section) && !key.path.contains("[]")) {
                                 if self.search.is_empty() || format!("{} {}", key.path, key.doc).to_lowercase().contains(&self.search.to_lowercase()) {
                                     self.draw_setting(ui, key.path, key.kind, key.doc);
+                                }
+                            }
+                        });
+                    }
+                    for section in flycut_core::packs::settings_sections() {
+                        ui.collapsing(&section.title, |ui| {
+                            ui.small(&section.summary);
+                            for field in &section.fields {
+                                if self.search.is_empty() || format!("{} {}", field.path, field.doc).to_lowercase().contains(&self.search.to_lowercase()) {
+                                    self.draw_setting(ui, &field.path, field.kind, &field.doc);
                                 }
                             }
                         });

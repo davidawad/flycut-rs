@@ -10,11 +10,13 @@ use std::{
 };
 
 use flycut_core::{
-    api::{Request as ApiRequest, Response as ApiResponse, API_VERSION},
+    api::{Request as ApiRequest, API_VERSION},
     bezel::{Bezel, Effect, Input, State, Step},
     config::Config,
+    events::{EventLog, MAX_PAGE},
     history::History,
     hooks::{apply_hooks, entry_view, HookEvent, HookOutcome},
+    paste::RecordStore,
 };
 use flycut_ui::{Platform, Theme};
 use flycut_windows::{
@@ -44,7 +46,7 @@ static HOOK_EVENTS: OnceLock<Sender<Event>> = OnceLock::new();
 #[derive(Debug)]
 enum Event {
     Control(Value, Sender<Value>),
-    Subscribe(Sender<Value>, Sender<Value>),
+    Subscribe(Sender<Value>, Sender<Value>, Option<String>),
     Tray(WindowsTrayAction),
     ClipboardPrepared {
         text: String,
@@ -69,6 +71,7 @@ pub(crate) fn daemon() -> ResultValue<()> {
         "flycut-rs Windows daemon starting"
     );
     let mut history = load_history()?;
+    let mut provider_cache = flycut_core::providers::ProviderCache::default();
     let (events, inbox) = mpsc::channel();
     HOOK_EVENTS
         .set(events.clone())
@@ -116,6 +119,10 @@ pub(crate) fn daemon() -> ResultValue<()> {
     };
     let mut last_theme_check = Instant::now();
     let mut subscribers = Vec::new();
+    let mut event_log = EventLog::default();
+    event_log.seed(history.entries());
+    let mut records = RecordStore::open(data_dir().join("paste-records.json"));
+    prune_records(&mut records, &history);
     tracing::info!(
         entries = history.entries().len(),
         "history loaded; Windows clipboard listener and hotkey running"
@@ -129,7 +136,7 @@ pub(crate) fn daemon() -> ResultValue<()> {
         }
         if hotkey.poll() {
             let effect = bezel.show_step(history.entries().len(), config.bezel.sticky, Step::Older);
-            handle_effect(
+            let result = handle_effect(
                 effect,
                 &mut bezel,
                 &mut history,
@@ -137,6 +144,16 @@ pub(crate) fn daemon() -> ResultValue<()> {
                 &mut platform,
                 &theme,
             )?;
+            if result["removed"] == true || result["favorite"].is_boolean() {
+                broadcast(
+                    &mut subscribers,
+                    &mut event_log,
+                    &history,
+                    &config,
+                    "state",
+                    0,
+                );
+            }
         }
         match clipboard.poll(
             config.images.enabled,
@@ -147,7 +164,14 @@ pub(crate) fn daemon() -> ResultValue<()> {
                 enqueue_copy_hook(text, config.clone());
             }
             Ok(Some(ClipboardPayload::Image { mime, bytes })) => {
-                capture_image(&mime, &bytes, &config, &mut history, &mut subscribers)?;
+                capture_image(
+                    &mime,
+                    &bytes,
+                    &config,
+                    &mut history,
+                    &mut subscribers,
+                    &mut event_log,
+                )?;
             }
             Ok(_) => {}
             Err(error) => tracing::debug!(%error, "clipboard read failed"),
@@ -166,9 +190,26 @@ pub(crate) fn daemon() -> ResultValue<()> {
                 &mut platform,
                 &theme,
             )?;
+            if result["removed"] == true || result["favorite"].is_boolean() {
+                broadcast(
+                    &mut subscribers,
+                    &mut event_log,
+                    &history,
+                    &config,
+                    "state",
+                    0,
+                );
+            }
             if result["pasted"].as_bool() == Some(true) {
                 if let Some(index) = paste_index {
-                    broadcast(&mut subscribers, "paste", index);
+                    broadcast(
+                        &mut subscribers,
+                        &mut event_log,
+                        &history,
+                        &config,
+                        "paste",
+                        index,
+                    );
                 }
             }
         }
@@ -181,7 +222,14 @@ pub(crate) fn daemon() -> ResultValue<()> {
                 {
                     let result = paste(index, &mut bezel, &mut history, &config, &mut platform)?;
                     if result["pasted"].as_bool() == Some(true) {
-                        broadcast(&mut subscribers, "paste", index);
+                        broadcast(
+                            &mut subscribers,
+                            &mut event_log,
+                            &history,
+                            &config,
+                            "paste",
+                            index,
+                        );
                     }
                 }
             }
@@ -190,62 +238,75 @@ pub(crate) fn daemon() -> ResultValue<()> {
                 let _ = bezel.hide();
                 persist_history(&history)?;
                 platform.hide_bezel()?;
+                broadcast(
+                    &mut subscribers,
+                    &mut event_log,
+                    &history,
+                    &config,
+                    "state",
+                    0,
+                );
             }
             Ok(Event::Tray(WindowsTrayAction::Quit))
             | Err(mpsc::RecvTimeoutError::Disconnected) => break,
-            Ok(Event::Subscribe(event_sender, reply)) => {
-                subscribers.push(event_sender);
-                let _ = reply.send(json!({"version": API_VERSION, "result": {"subscribed": true}}));
+            Ok(Event::Subscribe(event_sender, reply, cursor)) => {
+                subscribe_event_stream(
+                    &mut event_log,
+                    &mut subscribers,
+                    event_sender,
+                    &reply,
+                    cursor.as_deref(),
+                );
             }
             Ok(Event::Control(request, reply)) => {
                 if request.get("version").is_some() {
-                    let response = match serde_json::from_value::<ApiRequest>(request) {
-                        Ok(api_request) if api_request.version == API_VERSION => {
-                            let method = api_request.method.clone();
-                            match api_control(
-                                &method,
-                                &api_request.params,
+                    let context = crate::service_context(&config);
+                    let config_copy = config.clone();
+                    let response = flycut_core::service::handle_value_with(
+                        &context,
+                        &config_copy,
+                        request,
+                        |method, params| {
+                            let result = api_control(
+                                method,
+                                params,
                                 &mut bezel,
                                 &mut history,
                                 &config,
+                                &mut provider_cache,
                                 &mut platform,
                                 &theme,
-                            ) {
-                                Ok(result) => {
-                                    if method == "clipboard.set" {
-                                        broadcast(&mut subscribers, "copy", 0);
-                                    }
-                                    if method == "paste.entry" {
-                                        broadcast(
-                                            &mut subscribers,
-                                            "paste",
-                                            api_request.params["index"]
-                                                .as_u64()
-                                                .and_then(|index| usize::try_from(index).ok())
-                                                .unwrap_or_default(),
-                                        );
-                                    }
-                                    serde_json::to_value(ApiResponse::success(&api_request, result))
-                                        .unwrap_or_else(|_| json!({"version": API_VERSION, "error": "response serialization failed"}))
+                                &mut event_log,
+                                &mut records,
+                            );
+                            if result.is_ok() {
+                                if method == "clipboard.set" {
+                                    broadcast(
+                                        &mut subscribers,
+                                        &mut event_log,
+                                        &history,
+                                        &config,
+                                        "copy",
+                                        0,
+                                    );
                                 }
-                                Err(error) => serde_json::to_value(ApiResponse::failure(
-                                    &api_request,
-                                    error.to_string(),
-                                ))
-                                .unwrap_or_else(
-                                    |_| json!({"version": API_VERSION, "error": "request failed"}),
-                                ),
+                                if matches!(
+                                    method,
+                                    "history.delete" | "history.favorite" | "history.clear"
+                                ) {
+                                    broadcast(
+                                        &mut subscribers,
+                                        &mut event_log,
+                                        &history,
+                                        &config,
+                                        "state",
+                                        0,
+                                    );
+                                }
                             }
-                        }
-                        Ok(api_request) => serde_json::to_value(ApiResponse::failure(
-                            &api_request,
-                            "unsupported API version",
-                        ))
-                        .unwrap_or_else(
-                            |_| json!({"version": API_VERSION, "error": "unsupported API version"}),
-                        ),
-                        Err(_) => json!({"version": API_VERSION, "error": "invalid API request"}),
-                    };
+                            result
+                        },
+                    );
                     let _ = reply.send(response);
                     continue;
                 }
@@ -260,12 +321,32 @@ pub(crate) fn daemon() -> ResultValue<()> {
                     &mut platform,
                     &theme,
                 )?;
+                if response["removed"] == true
+                    || response["favorite"].is_boolean()
+                    || response["cleared"] == true
+                {
+                    broadcast(
+                        &mut subscribers,
+                        &mut event_log,
+                        &history,
+                        &config,
+                        "state",
+                        0,
+                    );
+                }
                 if response["pasted"].as_bool() == Some(true) {
                     let index = response["index"]
                         .as_u64()
                         .and_then(|index| usize::try_from(index).ok())
                         .unwrap_or_default();
-                    broadcast(&mut subscribers, "paste", index);
+                    broadcast(
+                        &mut subscribers,
+                        &mut event_log,
+                        &history,
+                        &config,
+                        "paste",
+                        index,
+                    );
                 }
                 let quit = action == "quit";
                 let _ = reply.send(response);
@@ -296,8 +377,23 @@ pub(crate) fn daemon() -> ResultValue<()> {
                     config.history.remember_num,
                     config.history.remove_duplicates,
                 ) {
+                    if let Some(id) = history.entries().first().map(|entry| entry.id.clone()) {
+                        if let Some(entry) = history.entry_mut(&id) {
+                            flycut_core::packs::enrich_capture(
+                                entry,
+                                &config,
+                                source_app.as_deref(),
+                                flycut_core::registry::Platform::Windows,
+                            );
+                            flycut_core::providers::enrich_external(
+                                entry,
+                                &config.providers.external,
+                                &mut provider_cache,
+                            );
+                        }
+                    }
                     persist_history(&history)?;
-                    let config = config.clone();
+                    let hook_config = config.clone();
                     thread::spawn(move || {
                         let view = flycut_core::hooks::HookEntry {
                             text: &text,
@@ -307,16 +403,23 @@ pub(crate) fn daemon() -> ResultValue<()> {
                             window_class: window_class.as_deref(),
                             secret_hint: false,
                         };
-                        let _ = apply_hooks(&config, HookEvent::PostCopy, &view);
+                        let _ = apply_hooks(&hook_config, HookEvent::PostCopy, &view);
                     });
-                    broadcast(&mut subscribers, "copy", 0);
+                    broadcast(
+                        &mut subscribers,
+                        &mut event_log,
+                        &history,
+                        &config,
+                        "copy",
+                        0,
+                    );
                 }
             }
             Ok(Event::PastePrepared {
                 index,
                 text: Some(text),
             }) => {
-                let _ = paste_ready(
+                let result = paste_ready(
                     index,
                     text,
                     &mut bezel,
@@ -324,6 +427,16 @@ pub(crate) fn daemon() -> ResultValue<()> {
                     &config,
                     &mut platform,
                 )?;
+                if result["pasted"].as_bool() == Some(true) {
+                    broadcast(
+                        &mut subscribers,
+                        &mut event_log,
+                        &history,
+                        &config,
+                        "paste",
+                        index,
+                    );
+                }
             }
             Ok(Event::PastePrepared { text: None, .. }) => {}
             Err(mpsc::RecvTimeoutError::Timeout) => {}
@@ -463,9 +576,18 @@ fn api_control(
     bezel: &mut Bezel,
     history: &mut History,
     config: &Config,
+    provider_cache: &mut flycut_core::providers::ProviderCache,
     platform: &mut WindowsPlatform,
     theme: &Theme,
+    event_log: &mut EventLog,
+    records: &mut RecordStore,
 ) -> ResultValue<Value> {
+    if method.starts_with("paste.record") {
+        prune_records(records, history);
+        if let Some(result) = records.serve(method, params, now_ms()?) {
+            return result.map_err(Into::into);
+        }
+    }
     let index = || -> ResultValue<usize> {
         let value = params["index"]
             .as_u64()
@@ -527,11 +649,27 @@ fn api_control(
                 config.history.remove_duplicates,
             );
             if captured {
+                if let Some(id) = history.entries().first().map(|entry| entry.id.clone()) {
+                    if let Some(entry) = history.entry_mut(&id) {
+                        flycut_core::packs::enrich_capture(
+                            entry,
+                            config,
+                            None,
+                            flycut_core::registry::Platform::Windows,
+                        );
+                        flycut_core::providers::enrich_external(
+                            entry,
+                            &config.providers.external,
+                            provider_cache,
+                        );
+                    }
+                }
                 persist_history(history)?;
             }
             json!({"copied": captured})
         }
         "paste.entry" => paste(index()?, bezel, history, config, platform)?,
+        "events.since" => event_log.since_params(params)?,
         "history.delete" => {
             let removed = history.remove(index()?).is_some();
             if removed {
@@ -569,12 +707,82 @@ fn api_control(
     })
 }
 
-fn broadcast(subscribers: &mut Vec<Sender<Value>>, event: &str, index: usize) {
+fn broadcast(
+    subscribers: &mut Vec<Sender<Value>>,
+    event_log: &mut EventLog,
+    history: &History,
+    config: &Config,
+    event: &str,
+    index: usize,
+) {
+    let now = now_ms().unwrap_or_default();
+    let mut fresh = event_log.observe(history.entries(), now);
+    if event == "paste" {
+        let position = if config.history.paste_moves_to_top {
+            0
+        } else {
+            index
+        };
+        if let Some(entry) = history.entries().get(position) {
+            fresh.push(event_log.record_paste(entry, position, now));
+        }
+    }
+    let values: Vec<Value> = fresh
+        .iter()
+        .map(|event| serde_json::to_value(event).unwrap_or_default())
+        .collect();
     subscribers.retain(|subscriber| {
-        subscriber
-            .send(json!({"version": API_VERSION, "event": event, "index": index}))
-            .is_ok()
+        values
+            .iter()
+            .all(|value| subscriber.send(value.clone()).is_ok())
     });
+}
+
+fn prune_records(records: &mut RecordStore, history: &History) {
+    let ids: std::collections::BTreeSet<&str> = history
+        .entries()
+        .iter()
+        .map(|entry| entry.id.as_str())
+        .collect();
+    let _ = records.retain_entries(|id| ids.contains(id));
+}
+
+fn subscribe_event_stream(
+    event_log: &mut EventLog,
+    subscribers: &mut Vec<Sender<Value>>,
+    events: Sender<Value>,
+    reply: &Sender<Value>,
+    cursor: Option<&str>,
+) {
+    let mut backlog = Vec::new();
+    if let Some(mut cursor) = cursor.map(str::to_owned) {
+        loop {
+            match event_log.since(Some(&cursor), MAX_PAGE) {
+                Ok(batch) => {
+                    backlog.extend(batch.events);
+                    cursor = batch.cursor;
+                    if !batch.more {
+                        break;
+                    }
+                }
+                Err(error) => {
+                    let response = flycut_core::api::Response::error(None, error);
+                    let _ = reply.send(serde_json::to_value(response).unwrap_or_default());
+                    return;
+                }
+            }
+        }
+    }
+    let _ = reply.send(json!({"version": API_VERSION, "result": {"subscribed": true, "cursor": event_log.head_cursor()}}));
+    for event in backlog {
+        if events
+            .send(serde_json::to_value(event).unwrap_or_default())
+            .is_err()
+        {
+            return;
+        }
+    }
+    subscribers.push(events);
 }
 
 fn handle_effect(
@@ -868,6 +1076,7 @@ fn capture_image(
     config: &Config,
     history: &mut History,
     subscribers: &mut Vec<Sender<Value>>,
+    event_log: &mut EventLog,
 ) -> ResultValue<bool> {
     if !config.images.enabled
         || !config.images.accepts_mime(mime)
@@ -953,7 +1162,7 @@ fn capture_image(
         );
         persist_history(history)?;
         tracing::info!(mime, bytes = bytes.len(), "captured image entry");
-        broadcast(subscribers, "copy", 0);
+        broadcast(subscribers, event_log, history, config, "copy", 0);
     }
     Ok(recorded)
 }
@@ -977,7 +1186,13 @@ pub(crate) fn load_config() -> ResultValue<Config> {
         .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
         .join("flycut-rs/config.json");
     match std::fs::read(&path) {
-        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Ok(bytes) => {
+            // Older documents are migrated in memory; the file is left as written.
+            let raw: Value = serde_json::from_slice(&bytes)?;
+            Ok(serde_json::from_value(
+                flycut_core::migrate::migrate_config(&raw)?.config,
+            )?)
+        }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
         Err(error) => Err(error.into()),
     }
@@ -1077,9 +1292,13 @@ fn serve_pipe(pipe: HANDLE, events: &Sender<Event>) {
     };
     if let Ok(api_request) = serde_json::from_value::<ApiRequest>(value.clone()) {
         if api_request.method == "events.subscribe" {
+            let cursor = api_request.params["cursor"].as_str().map(str::to_owned);
             let (reply, response) = mpsc::channel();
             let (event_sender, event_receiver) = mpsc::channel();
-            if events.send(Event::Subscribe(event_sender, reply)).is_err() {
+            if events
+                .send(Event::Subscribe(event_sender, reply, cursor))
+                .is_err()
+            {
                 return;
             }
             let acknowledgement = response

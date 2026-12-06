@@ -745,6 +745,39 @@ impl MacPlatform {
         Ok(())
     }
 
+    /// Write every format of a live modifier plan as one pasteboard item.
+    /// Text, HTML, and RTF map to their public types; plain text stays present
+    /// beside any rich format.
+    pub fn set_formats_clipboard(
+        &mut self,
+        formats: &[(String, String)],
+    ) -> Result<(), PlatformError> {
+        let written = catch_objc(
+            "writing live modifier formats to the macOS pasteboard",
+            || {
+                let pasteboard = NSPasteboard::generalPasteboard();
+                pasteboard.clearContents();
+                formats.iter().all(|(mime, data)| {
+                    let pasteboard_type = match mime.as_str() {
+                        "text/plain" => TEXT_TYPE,
+                        "text/html" => "public.html",
+                        "text/rtf" => "public.rtf",
+                        other => other,
+                    };
+                    let text = NSString::from_str(data);
+                    let kind = NSString::from_str(pasteboard_type);
+                    pasteboard.setString_forType(&text, &kind)
+                })
+            },
+        )?;
+        if !written {
+            return Err(PlatformError {
+                message: "could not write live modifier formats to the macOS pasteboard".to_owned(),
+            });
+        }
+        Ok(())
+    }
+
     /// Publish original file paths in the Finder file-list pasteboard format.
     pub fn set_files_clipboard(&mut self, paths: &[String]) -> Result<(), PlatformError> {
         if paths.is_empty() {
@@ -1035,9 +1068,11 @@ impl MacHotKey {
     /// Register the configured chord and its monitors.
     ///
     /// `on_press` runs for each hotkey press, `on_release` when the chord's
-    /// modifiers are all released, `on_escape` for Escape in another app and
+    /// modifiers are all released, `on_escape` for Escape in another app,
     /// `on_key` with the virtual key code and `NSEvent` modifier flags of each
-    /// key-down the bezel receives. Every callback runs on the main thread.
+    /// key-down the bezel receives, and `on_flags` with the raw flags and
+    /// timestamp (milliseconds) of every `flagsChanged` event, for live
+    /// modifier edge tracking. Every callback runs on the main thread.
     ///
     /// # Errors
     ///
@@ -1049,9 +1084,10 @@ impl MacHotKey {
         on_release: extern "C" fn(),
         on_escape: extern "C" fn(),
         on_key: extern "C" fn(u16, u64),
+        on_flags: extern "C" fn(u64, u64),
     ) -> Result<Self, String> {
         let release_monitor =
-            ModifierReleaseMonitor::install(chord.event_modifier_flags(), on_release)?;
+            ModifierReleaseMonitor::install(chord.event_modifier_flags(), on_release, on_flags)?;
         let escape_monitor = EscapeMonitor::install(on_escape)?;
         let key_monitor = KeyMonitor::install(on_key)?;
         let hotkey = CarbonHotKey::register(chord, on_press)?;
@@ -1126,14 +1162,23 @@ impl Drop for EscapeMonitor {
 impl ModifierReleaseMonitor {
     /// Install global and local AppKit `flagsChanged` monitors for the
     /// required flags. The callback runs on the main thread after a held
-    /// modifier chord transitions to fully released.
+    /// modifier chord transitions to fully released; `on_flags` receives the
+    /// raw flags and event timestamp in milliseconds of every report.
     ///
     /// # Errors
     ///
     /// Returns a message when AppKit refuses either monitor.
-    pub fn install(required_modifiers: u64, callback: extern "C" fn()) -> Result<Self, String> {
+    pub fn install(
+        required_modifiers: u64,
+        callback: extern "C" fn(),
+        on_flags: extern "C" fn(u64, u64),
+    ) -> Result<Self, String> {
         let held = Arc::new(AtomicBool::new(false));
-        let observe = move |flags: u64| {
+        let observe = move |event: &NSEvent| {
+            let flags = event.modifierFlags().bits() as u64;
+            // NSEvent timestamps are seconds since boot; sub-millisecond detail is not needed.
+            let timestamp_ms = (event.timestamp() * 1000.0) as u64;
+            on_flags(flags, timestamp_ms);
             if flags & required_modifiers != 0 {
                 held.store(true, Ordering::Relaxed);
             } else if held.swap(false, Ordering::Relaxed) {
@@ -1144,12 +1189,12 @@ impl ModifierReleaseMonitor {
         let global_observe = observe.clone();
         let global_block = block2::RcBlock::new(move |event: std::ptr::NonNull<NSEvent>| {
             // SAFETY: AppKit supplies a live event object for the duration of this callback.
-            global_observe(unsafe { event.as_ref() }.modifierFlags().bits() as u64);
+            global_observe(unsafe { event.as_ref() });
         });
         let local_block =
             block2::RcBlock::new(move |event: std::ptr::NonNull<NSEvent>| -> *mut NSEvent {
                 // SAFETY: AppKit supplies a live event object for the duration of this callback.
-                observe(unsafe { event.as_ref() }.modifierFlags().bits() as u64);
+                observe(unsafe { event.as_ref() });
                 event.as_ptr()
             });
         let global = NSEvent::addGlobalMonitorForEventsMatchingMask_handler(

@@ -1,0 +1,82 @@
+{
+  "window": "API version 1",
+  "requests": [
+    {
+      "name": "copy resolves to clipboard.set",
+      "request": {"version": 1, "method": "copy", "params": {"text": "hi"}, "id": "c1"},
+      "response": {"version": 1, "id": "c1", "result": {"copied": true}},
+      "daemon_method": "clipboard.set",
+      "clipboard": "hi"
+    },
+    {
+      "name": "paste resolves to paste.entry",
+      "request": {"version": 1, "method": "paste", "params": {"index": 1}, "id": 2},
+      "response": {"version": 1, "id": 2, "result": {"pasted": true, "index": 1}},
+      "daemon_method": "paste.entry"
+    },
+    {
+      "name": "history.stats resolves to stats.get",
+      "request": {"version": 1, "method": "history.stats"},
+      "response": {"version": 1, "result": {"entries": 3}},
+      "daemon_method": "stats.get"
+    },
+    {
+      "name": "history.list keeps its entry envelope",
+      "request": {"version": 1, "method": "history.list", "params": {"limit": 1}, "id": "a1"},
+      "response": {"version": 1, "id": "a1"},
+      "daemon_method": "history.list"
+    },
+    {
+      "name": "transform.apply accepts the legacy base64 name",
+      "request": {"version": 1, "method": "transform.apply", "params": {"index": 0, "transform": "base64"}},
+      "response": {"version": 1, "result": {"copied": true, "transform": "base64_encode"}},
+      "daemon_method": "history.get",
+      "clipboard": "bmV3ZXN0"
+    },
+    {
+      "name": "transform.apply runs a named transform",
+      "request": {"version": 1, "method": "transform.apply", "params": {"index": 1, "transform": "base64_decode"}},
+      "response": {"version": 1, "result": {"copied": true, "transform": "base64_decode"}},
+      "clipboard": "hi"
+    },
+    {
+      "name": "history.get without index is the documented invalid_params error",
+      "request": {"version": 1, "method": "history.get", "params": {}, "id": "a2"},
+      "response": {"version": 1, "id": "a2", "error": "invalid parameters for history.get", "code": "invalid_params", "fields": [{"path": "params.index", "code": "required", "message": "is required"}]}
+    },
+    {
+      "name": "unknown fields are rejected with their path",
+      "request": {"version": 1, "method": "history.list", "params": {"limitt": 1}},
+      "response": {"code": "invalid_params", "fields": [{"path": "params.limitt", "code": "unknown_field", "message": "is not a known field"}]}
+    },
+    {
+      "name": "a newer protocol version is refused",
+      "request": {"version": 2, "method": "history.list", "id": 9},
+      "response": {"version": 1, "id": 9, "code": "unsupported_version"}
+    },
+    {
+      "name": "a request without version is not a v1 request",
+      "request": {"method": "history.list"},
+      "response": {"code": "invalid_request"}
+    },
+    {
+      "name": "unknown methods have a stable code",
+      "request": {"version": 1, "method": "history.nope"},
+      "response": {"code": "unknown_method"}
+    }
+  ],
+  "mcp_tools": [
+    "history_list", "history_search", "history_get", "history_delete", "history_favorite",
+    "clipboard_get", "clipboard_set", "paste_entry", "transform_apply", "stats_get",
+    "paste_dry_run", "registry_describe", "registry_schema", "events_since"
+  ],
+  "ctl": [
+    {"args": ["show"], "sends": {"action": "show", "payload": {"index": null, "reverse": false, "key": null}}},
+    {"args": ["prev"], "sends": {"action": "prev", "payload": {"index": null, "reverse": false, "key": null}}},
+    {"args": ["paste"], "sends": {"action": "paste", "payload": {"index": null, "reverse": false, "key": null}}},
+    {"args": ["history", "2"], "sends": {"version": 1, "method": "history.list", "params": {"limit": 2}}},
+    {"args": ["get", "1"], "sends": {"version": 1, "method": "history.get", "params": {"index": 1}}},
+    {"args": ["paste-entry", "0"], "sends": {"version": 1, "method": "paste.entry", "params": {"index": 0}}},
+    {"args": ["stats"], "sends": {"version": 1, "method": "stats.get", "params": {}}}
+  ]
+}

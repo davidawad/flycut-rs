@@ -276,6 +276,9 @@ pub fn render_entry(
     let selected = request.position.min(total.saturating_sub(1));
     let mut entries = vec![
         Entry {
+            id: Default::default(),
+            revision: 1,
+            metadata: Default::default(),
             text: String::new(),
             captured_at_ms: 0,
             favorite: false,
@@ -386,13 +389,27 @@ impl BezelRenderer {
             .get(selected)
             .map_or("", |entry| entry.text.as_str());
         let selected_entry = view.entries.get(selected);
-        let kind =
-            if selected_entry.is_some_and(|entry| entry.image.is_some() || entry.file.is_some()) {
-                EntryKind::Image
-            } else {
-                content::classify(entry_text, true)
-            };
-        let kind_label = match kind {
+        let detected = selected_entry.and_then(flycut_core::providers::resolve_classification);
+        let kind = if selected_entry
+            .is_some_and(|entry| entry.image.is_some() || entry.file.is_some())
+        {
+            EntryKind::Image
+        } else {
+            detected.as_ref().map_or_else(
+                || content::classify(entry_text, true),
+                |classification| match classification.subtype.split('/').next().unwrap_or_default()
+                {
+                    "url" => EntryKind::Link,
+                    "code" | "json" | "csv" => EntryKind::Code,
+                    "path" => EntryKind::Path,
+                    "email" => EntryKind::Email,
+                    "color" => EntryKind::Color,
+                    "number" | "ticker" => EntryKind::Number,
+                    _ => EntryKind::Text,
+                },
+            )
+        };
+        let base_kind_label = match kind {
             EntryKind::Text => &config.ui.labels.kind.text,
             EntryKind::Link => &config.ui.labels.kind.url,
             EntryKind::Code => &config.ui.labels.kind.code,
@@ -404,6 +421,18 @@ impl BezelRenderer {
             EntryKind::Color => &config.ui.labels.kind.color,
             EntryKind::Number => &config.ui.labels.kind.number,
         };
+        let kind_label = detected.as_ref().map_or_else(
+            || base_kind_label.clone(),
+            |classification| match classification.subtype.as_str() {
+                "url" => config.ui.labels.kind.url.clone(),
+                subtype if subtype.starts_with("code/") => format!(
+                    "{}/{}",
+                    config.ui.labels.kind.code,
+                    subtype.trim_start_matches("code/")
+                ),
+                subtype => format!("{} · {}", config.ui.labels.kind.text, subtype),
+            },
+        );
         let kind_style = tokens::resolve_kind(config, kind.label());
         let panel_style = tokens::resolve_element(config, "panel");
         let border_style = tokens::resolve_element(config, "border");
@@ -651,7 +680,7 @@ impl BezelRenderer {
             chip_x += self.chip(
                 &mut pixmap,
                 (chip_x, chip_y, chip_h),
-                kind_label,
+                &kind_label,
                 theme,
                 m,
                 ChipStyle {
@@ -808,7 +837,16 @@ impl BezelRenderer {
                         .map(|image| image_meta(image, &config.ui.labels.image_meta))
                 })
                 .unwrap_or_else(|| {
-                    content::meta_left_configured(entry_text, kind, &config.ui.labels)
+                    let base = content::meta_left_configured(entry_text, kind, &config.ui.labels);
+                    selected_entry
+                        .and_then(flycut_core::providers::resolve_classification)
+                        .map_or(base.clone(), |classification| {
+                            if base.is_empty() {
+                                classification.summary
+                            } else {
+                                format!("{} · {}", base, classification.summary)
+                            }
+                        })
                 });
             let mut buffer = self.buffer(
                 &[Span::new(
@@ -850,7 +888,7 @@ impl BezelRenderer {
 
         if bezel.show_hints && hints_element.visible.unwrap_or(true) {
             y += gap;
-            let hints = content::configured_hints(
+            let mut hints = content::configured_hints(
                 total,
                 selected,
                 view.wraparound,
@@ -859,6 +897,53 @@ impl BezelRenderer {
                 &config.ui.hints,
                 &config.ui.labels,
             );
+            if bezel.show_modifier_hint && !config.modifiers.items.is_empty() {
+                if !config.modifiers.enabled {
+                    hints.insert(
+                        0,
+                        content::Hint {
+                            keys: Vec::new(),
+                            label: "Modifiers available · enable modifiers.enabled".into(),
+                            enabled: true,
+                        },
+                    );
+                } else if let Some(entry) = selected_entry {
+                    let (slots, _) = flycut_core::modifiers::available_modifiers(config, entry);
+                    let available: Vec<String> =
+                        slots.into_iter().flat_map(|(_, ids)| ids).collect();
+                    let active = &entry.metadata.active_modifiers;
+                    if !available.is_empty() || !active.is_empty() {
+                        let labels = |ids: &[String]| {
+                            ids.iter()
+                                .map(|id| {
+                                    flycut_core::modifiers::builtin_modifier(id).map_or_else(
+                                        || id.clone(),
+                                        |modifier| modifier.label.to_owned(),
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join(" · ")
+                        };
+                        let status = if active.is_empty() {
+                            format!("Available: {}", labels(&available))
+                        } else {
+                            format!(
+                                "Active: {} · Available: {}",
+                                labels(active),
+                                labels(&available)
+                            )
+                        };
+                        hints.insert(
+                            0,
+                            content::Hint {
+                                keys: vec!["Shift".into()],
+                                label: status,
+                                enabled: true,
+                            },
+                        );
+                    }
+                }
+            }
             self.draw_hints(
                 &mut pixmap,
                 (left, y, inner, band_h),

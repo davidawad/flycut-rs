@@ -44,6 +44,11 @@ pub fn apply_named(
     source_app: Option<&str>,
     window_class: Option<&str>,
 ) -> Option<String> {
+    if let Some(output) = crate::cleanup::apply_transform(config, name, text)
+        .or_else(|| crate::finance::apply_transform(config, name, text))
+    {
+        return Some(output);
+    }
     let builtin = match name.to_ascii_lowercase().as_str() {
         "lowercase" | "lower" => Some(text.to_lowercase()),
         "uppercase" | "upper" => Some(text.to_uppercase()),
@@ -54,6 +59,8 @@ pub fn apply_named(
         }
         "strip_formatting" | "strip-formatting" => Some(strip_formatting(text)),
         "url_clean" | "url-clean" => Some(clean_urls(text)),
+        "url.add_https" | "url_add_https" => Some(add_https(text)),
+        "code.format" | "code_format" => Some(format_code(text)),
         "json_pretty" | "json-pretty" => serde_json::from_str::<serde_json::Value>(text)
             .ok()
             .and_then(|v| serde_json::to_string_pretty(&v).ok()),
@@ -109,6 +116,52 @@ pub fn apply_named(
     }
 }
 
+/// Prefix schemeless URL tokens with `https://`, leaving other text unchanged.
+fn add_https(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 8);
+    for piece in text.split_inclusive(char::is_whitespace) {
+        let token = piece.trim_end();
+        let host = token.split(['/', '?', '#']).next().unwrap_or("");
+        let bare = !token.contains("://")
+            && !token.contains('@')
+            && host.contains('.')
+            && !host.starts_with('.')
+            && !host.ends_with('.')
+            && host
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c));
+        if bare {
+            out.push_str("https://");
+        }
+        out.push_str(piece);
+    }
+    out
+}
+
+/// Pretty-print JSON documents; otherwise expand tabs, trim trailing
+/// whitespace, and drop trailing blank lines.
+fn format_code(text: &str) -> String {
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(text) {
+        if value.is_object() || value.is_array() {
+            if let Ok(pretty) = serde_json::to_string_pretty(&value) {
+                return pretty;
+            }
+        }
+    }
+    let mut lines: Vec<String> = text
+        .lines()
+        .map(|line| line.replace('\t', "    ").trim_end().to_owned())
+        .collect();
+    while lines.last().is_some_and(String::is_empty) {
+        lines.pop();
+    }
+    let mut out = lines.join("\n");
+    if text.ends_with('\n') {
+        out.push('\n');
+    }
+    out
+}
+
 /// A clipboard item passed through the kind-aware transform pipeline.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct TransformEntry {
@@ -159,11 +212,11 @@ pub fn apply_entry_pipeline(
     let filter_entry = entry.clone();
     for name in names {
         if entry.kind == "text" {
-            if let Some(text) = entry
-                .text
-                .as_deref()
-                .and_then(|text| apply_builtin(name, text))
-            {
+            if let Some(text) = entry.text.as_deref().and_then(|text| {
+                crate::cleanup::apply_transform(config, name, text)
+                    .or_else(|| crate::finance::apply_transform(config, name, text))
+                    .or_else(|| apply_builtin(name, text))
+            }) {
                 entry.text = Some(text);
                 continue;
             }

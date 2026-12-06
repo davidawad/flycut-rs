@@ -3,7 +3,10 @@
 use std::{fmt, sync::mpsc, thread, time::Duration};
 
 use flycut_core::{bezel::Input, config::Config, history::Entry};
-use flycut_linux::bezel::{BezelRenderer, BezelView};
+use flycut_linux::{
+    bezel::{BezelRenderer, BezelView},
+    KeyReport,
+};
 use flycut_ui::{tokens, Theme};
 use x11rb::{
     connection::{Connection, RequestConnection},
@@ -38,6 +41,7 @@ pub(super) struct Session {
     on_activate: Box<dyn FnMut() + Send>,
     on_input: Box<dyn FnMut(Input) + Send>,
     on_clipboard: Box<dyn FnMut(String) + Send>,
+    on_key: Box<dyn FnMut(KeyReport) + Send>,
     entries: Vec<Entry>,
     selected: usize,
     sticky: bool,
@@ -72,6 +76,7 @@ impl Session {
         on_activate: Box<dyn FnMut() + Send>,
         on_input: Box<dyn FnMut(Input) + Send>,
         on_clipboard: Box<dyn FnMut(String) + Send>,
+        on_key: Box<dyn FnMut(KeyReport) + Send>,
     ) -> Result<Self, FrontendError> {
         let (connection, screen_num) = RustConnection::connect(None)
             .map_err(|error| error_text("connecting to X11", error))?;
@@ -258,6 +263,7 @@ impl Session {
             on_activate,
             on_input,
             on_clipboard,
+            on_key,
             entries: Vec::new(),
             selected: 0,
             sticky: false,
@@ -347,6 +353,7 @@ impl Session {
                 }
             }
             Event::KeyPress(event) if event.event == self.window && self.visible => {
+                self.key_report(event.detail, true, u16::from(event.state), event.time);
                 if u16::from(event.state) != 0 {
                     self.modifiers_held = true;
                 }
@@ -363,6 +370,7 @@ impl Session {
                 }
             }
             Event::KeyRelease(event) if event.event == self.window && self.visible => {
+                self.key_report(event.detail, false, u16::from(event.state), event.time);
                 let state = self
                     .connection
                     .query_pointer(self.root)
@@ -391,6 +399,19 @@ impl Session {
         }
     }
 
+    /// Forward a grabbed key transition. X11 event state is the modifier
+    /// state before the event, so it is reported first.
+    fn key_report(&mut self, keycode: u8, pressed: bool, state: u16, time: u32) {
+        (self.on_key)(KeyReport::Modifiers {
+            depressed: u32::from(state),
+        });
+        (self.on_key)(KeyReport::Key {
+            code: flycut_core::input::x11_to_evdev(u32::from(keycode)),
+            pressed,
+            time,
+        });
+    }
+
     fn map_and_grab(&mut self) {
         if self.connection.map_window(self.window).is_err() {
             return;
@@ -410,6 +431,20 @@ impl Session {
                         .reply()
                         .is_ok_and(|reply| reply.status == xproto::GrabStatus::SUCCESS)
                 });
+            if self.keyboard_grabbed {
+                let keys = self
+                    .connection
+                    .query_keymap()
+                    .ok()
+                    .and_then(|cookie| cookie.reply().ok())
+                    .map(|reply| flycut_core::input::x11_keymap_keys(&reply.keys))
+                    .unwrap_or_default();
+                (self.on_key)(KeyReport::Enter { keys });
+            } else {
+                (self.on_key)(KeyReport::Lost {
+                    reason: "the X11 keyboard grab failed",
+                });
+            }
         }
     }
 

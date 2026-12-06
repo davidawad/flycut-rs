@@ -7,7 +7,9 @@ They are disabled unless an individual `hooks.rules[]` entry sets `enabled` to
 or invalid reply. `fail_closed` drops a pre-copy or pre-paste operation.
 Processes receive no shell expansion: use `executable` and `args` separately.
 
-Hooks and custom transforms use the same top-level JSON envelope:
+Hooks and custom transforms use the same top-level JSON envelope (hook protocol
+version 1, kept for the compatibility window in [`api.md`](api.md#compatibility-window);
+`crates/core/tests/fixtures/legacy_hooks.json` pins it):
 
 ```json
 {"event":"pre_copy","kind":"text","mime":"text/plain","uti":null,"size":3,"name":null,"path":null,"text":"...","source_app":null,"window_class":null,"secret_hint":false}
